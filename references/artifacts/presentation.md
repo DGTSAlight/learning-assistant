@@ -158,6 +158,12 @@ body and the tables is not. This is a draft-writing error, not a renderer bug.
   an IIFE and bind each control in its own loop, so one missing element cannot kill the rest.
 - Local judgements (right/wrong, toggles, small calculations) happen inside the card; do not
   send a chat message just to evaluate a click.
+- **A card is a message fragment, never a file.** Do not write the card to disk and do not hand it
+  over as an artefact. A file-based card renders, but `sendPrompt` does not exist inside it, so
+  every confirm degrades to "copy this prompt and paste it yourself" — exactly the friction the
+  card was supposed to remove. The user experiences this as having to copy everything by hand.
+  If the host cannot render an inline fragment, say so before showing anything and fall back to a
+  numbered text set; do not silently ship a file.
 - The worked examples are standalone HTML documents. An inline card is a fragment: strip the
   document shell and keep only the card markup, its styles, and its script.
 

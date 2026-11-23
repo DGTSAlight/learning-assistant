@@ -66,11 +66,11 @@ Just say what you want to learn and why. The first reply will usually ask for:
 2. how deep you need to go, and by when;
 3. whether there is a textbook or an exam scope to follow;
 4. whether graphical explanations should go to **standalone HTML pages** (recommended: an image
-   dropped into chat is placed by the host, usually away from the text that explains it);
-5. whether to fix a **Python interpreter** for plots (optional);
-6. once, whether you want Obsidian for the notes (optional, off by default).
+   dropped into chat is placed by the host, usually away from the text that explains it).
 
-Items 4–6 are settings, so you can accept the lot with one sentence and get on with the learning.
+Three further offers arrive when they actually matter, rather than all at once at the start:
+whether to install `answer-me-with-html` (at the first explainer page), whether to use Obsidian
+(at the first note), and whether to fix a **Python interpreter** for plots (at the first figure).
 
 Then it starts asking you questions. Answering "I don't know" is useful information, not a
 failure — a blank is recorded as evidence, never filled in for you.

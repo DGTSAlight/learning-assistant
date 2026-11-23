@@ -65,6 +65,22 @@ Why this order: a hand-drawn complex bridge takes a long time, is easy to get wr
 device level, and still lacks textbook detail; a sourced figure is faster and more reliable. A
 hand-drawn function curve cannot be numerically accurate, so a real plotting library wins there.
 
+### Waveforms and curves: plot them, do not sketch them
+
+A hand-drawn waveform is a wrong waveform. The slopes, the zero crossings, and where `alpha` sits
+are the content; a curve drawn by eye gets them approximately right and confidently wrong.
+
+The order is fixed:
+
+1. Run the interpreter probe below.
+2. One has matplotlib → plot it, and keep the script next to the figure so it can be regenerated.
+3. None has it → **ask before falling back**: an SVG sketch, or install matplotlib.
+4. The user chose the sketch → draw it, label it as illustrative, and say what is approximate.
+
+Step 3 is not optional. Falling back to SVG without asking looks like competence and is how a wrong
+waveform reaches the learner. If you catch yourself writing `<path>` for a sine half-cycle, stop —
+that is the failure this section exists to prevent.
+
 ### Circuits: search before you draw
 
 Draw a circuit yourself only when all three hold:
@@ -73,10 +89,17 @@ Draw a circuit yourself only when all three hold:
 - the point is the connection itself, not how a device behaves over time;
 - no textbook figure plausibly exists for this exact topology.
 
-If any of them is false — a bridge, a transformer, gate drives, any converter topology — search
-for a sourced figure first. A hand-drawn bridge is slow, gets device labels and current paths
-wrong, and does not look like the figure the learner will be examined on. Being able to draw it is
-not a reason to draw it.
+Never hand-draw, whatever the budget:
+
+- a single-phase or three-phase bridge, half-controlled or fully controlled;
+- half-bridge, full-bridge, push-pull, or any transformer-coupled stage;
+- buck, boost, buck-boost, Cuk, forward, flyback;
+- a gate-drive circuit, a snubber, or a protection network.
+
+If any of the conditions is false, or the topology is on that list — search for a sourced figure
+first. A hand-drawn bridge is slow, gets device labels and current paths wrong, and does not look
+like the figure the learner will be examined on. If the search fails, say so and ask whether a
+labelled sketch is acceptable. Being able to draw it is not a reason to draw it.
 
 ### 3.1 Finding a Python that has matplotlib
 
