@@ -123,6 +123,13 @@ diagrams. A table of attributes is never accepted as a substitute for a waveform
 They share a number and live in `<CODE>-<subject>/{notes,review,explain,figures}`, so a folder
 stays readable at thirty files.
 
+The notes folder also carries a short header at the top of `INDEX.md`: the skill version that
+produced it, and three environment facts — which renderer builds pages, which interpreter plots
+figures, whether Obsidian is in use. It sits above the goal so a new session reads it first. When
+you update the skill, it compares that version with its own, and **only if the change touches pages
+or figures you already have** does it ask whether to bring them up to date. It never rewrites your
+material on its own.
+
 The review page never phones home: answers are judged in the page, progress sits in your browser's
 local storage, and the "copy review prompt" button only copies text.
 

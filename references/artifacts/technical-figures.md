@@ -117,26 +117,28 @@ Do not test only the interpreter bundled with the agent. Check in this order:
 5. For each candidate run `<python> -c "import matplotlib; print(matplotlib.__version__)"`.
    Use the first one that succeeds and record the interpreter path actually used.
 
-**Ask at the session's opening, not mid-explanation.** Probing works, but it costs a turn in every
-session, and the user usually already knows the answer. When the session opens — or at the first
-figure, if the session is already running — run the probe above, then ask one short question:
-whether to fix an interpreter for this project. Name the exact path and version, so the answer is a
-yes or a no rather than a research task. Asking between two paragraphs of an explanation is the
-worst moment: it interrupts the teaching to talk about tooling.
+**Read the record before probing.** The notes-root `INDEX.md` carries an `环境` block; if it names
+an interpreter, use that path and skip everything below. Only when there is no record does the
+probe run — and its result is written back, so the next session does not repeat it.
 
-- **Yes** → write one line into the notes-root `INDEX.md` (create the file if it does not exist
-  yet): `- 绘图解释器：<absolute path>（<date> 由用户指定）`. Read that line first in later
-  sessions and skip the probe. If the path has disappeared, say so and fall back to probing.
-- **No** → use the interpreter found for this session and probe again next time. Do not ask
-  again in the same session, and never ask when no figure is being drawn.
-- Several candidates have matplotlib → list them one per line with their versions and let the
-  user choose, instead of picking silently.
-- No candidate has matplotlib → the question becomes "do you have an interpreter path I should
-  use", followed by the fallback options below.
+When the record exists but the path no longer works, say so once and probe again; do not silently
+fall back to a different interpreter, because the figures would then be produced by a different
+matplotlib than the one the user approved.
 
-If none has matplotlib and the user names no path, **ask the user before falling back**. State
-which interpreters were checked, and offer two options: draw an SVG sketch instead (recommended
-when only the shape matters), or install matplotlib into an existing environment with
+After a probe with no record:
+
+- **One candidate** → use it and record it: `- 绘图解释器：<absolute path>（<date> 探测可用）`. No
+  question is needed; just say which interpreter produced the figures.
+- **Several candidates** → list them one per line with versions, let the user choose, then record
+  the choice as 用户指定.
+- **None** → the question becomes "do you have an interpreter path I should use", followed by the
+  fallback options below.
+- **The user declines a default** → use the candidate for this session, record
+  `- 绘图解释器：未固定（<date> 问过）`, and do not ask again.
+
+If none has matplotlib and the user names no path, **ask before falling back**. State which
+interpreters were checked, and offer two options: draw an SVG sketch instead (recommended when only
+the shape matters), or install matplotlib into an existing environment with
 `<python> -m pip install matplotlib` and then plot. Never install a package without the user's
 agreement, and never claim matplotlib was unavailable without running the checks above.
 

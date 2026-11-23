@@ -3,7 +3,7 @@ name: learning-assistant
 description: Use this skill for task-driven learning guidance: diagnose shallow knowledge, set one verifiable goal at the wanted depth, fill only the gaps that goal needs, verify through tasks and questions, and leave short linked notes. Use it when the learner wants to be taught, quizzed, drilled, or crammed for an exam, asks to review a whole subject, says they never really understood something, asks to walk through code line by line, wants a learning goal set, or explicitly asks this skill to explain one concept. Triggers include teach me, quiz me, cram for the exam, review my course, walk me through this code, 教我, 考考我, 期末速成, 全面复习, 系统复习, 串一遍, 这块我没真懂, 逐行讲讲, 我想学 X. Do not use it for one-off questions (what is X, explain X) without such a request, for code or pull-request review, for pure task execution (fix a bug, run tests, generate a file, look up an API) without learning intent, or when the user asks for the answer only. Domain references: code, math, power electronics, sensors; others use the general layer.
 agent_created: true
 metadata:
-  version: "0.1.0"
+  version: "0.2.6"
   scope: general-learning
 ---
 
@@ -68,9 +68,46 @@ Two shapes are defaults once a session is running, not options to be weighed:
   Handing over a bare image file does not work: you do not choose where it lands — the host does,
   and it usually drops it after the message, away from the sentence that refers to it.
 
+## Session start: version and environment
+
+This skill is stateless; the notes root is its memory. Read the **top** of `<notes root>/INDEX.md`
+before anything else — the `技能版本` line and the `环境` block sit there, ahead of the goal,
+precisely so they are not skipped.
+
+**Version check.** Compare the recorded version with `metadata.version` above.
+
+| Recorded vs current | What to do |
+| --- | --- |
+| the same | nothing |
+| different, and the change does not touch existing artefacts | record the new version, say nothing |
+| different, and the change affects artefacts already in the project | say what changed in one or two lines, then ask whether to bring the project up to date now |
+
+"Affects artefacts" means figures, pages, note structure, or a rule the existing files violate.
+Offer the concrete action, never a vague "update": *the new version plots waveforms properly, and
+the three waveforms in R02/R03 were hand-drawn — replace them?* Never rewrite the user's pages,
+notes, or figures for a version bump without asking. A silent migration is worse than a project
+that is one version behind.
+
+**Environment check.** Three capabilities decide how pages, figures, and notes get produced. Check
+the capability, not the intention:
+
+| Need | Check | If missing |
+| --- | --- | --- |
+| an explainer page | is `answer-me-with-html` available? | ask once whether to install it |
+| a plotted figure | the recorded interpreter; otherwise probe | ask once: SVG sketch, or install matplotlib |
+| notes with links | does `<notes root>/.obsidian/` exist? | ask once whether to use Obsidian |
+
+Write the answer into the `环境` block and do not ask again — that block is the memory this skill
+does not have. `- 工具提议：关闭` silences all three for good.
+
+Capability first, question second. If the tool is already there, use it and record `可用`. Asking
+someone to install what they already have is worse than never asking at all. And because the check
+runs before every page, figure, and note — not once at the start — a session that begins after an
+upgrade still hits it.
+
 ## Opening the session
 
-The first turn asks four things, not six:
+With the version and environment settled, the first turn asks four things:
 
 | Ask | How to put it |
 | --- | --- |
@@ -79,27 +116,13 @@ The first turn asks four things, not six:
 | Textbook or exam scope, if the subject has one | which book, which chapters |
 | Graphical explanations as standalone HTML pages? | recommended yes — one short reason, below |
 
-A long setup block is how tool questions get dropped. When one turn asks six things, the three that
-feel like options are the ones silently skipped, and nothing brings them back. So the remaining
-offers hang off **events**, not the opening:
-
-| Event | Ask, once |
-| --- | --- |
-| The first explainer page is about to be produced | whether to install `answer-me-with-html` — it typesets and lays out the page; without it the page is hand-written HTML or plain Markdown |
-| The first note is about to be written, or a stage ends | whether to use Obsidian for the notes (off by default) |
-| The first figure is about to be drawn | whether to fix a Python interpreter for plots |
-
-One short question each, with a recommended answer. **If a turn is too busy to ask, ask at the next
-natural moment — do not drop it.** A skipped offer is invisible: the user never learns the option
-existed, and a page that could have been better stays worse for the whole session.
-
-Obsidian setup — download, vault, optional companion skills — is in the knowledge-network reference
-indexed below, so a user who wants it but has none installed can still be helped.
-
 Ask the HTML question out loud rather than assuming it, because the alternative fails silently: an
 image file handed over in chat is placed by the host, not by you, and it usually ends up detached
 from the text that explains it. If the answer is no, respect it: draw inline, and say once that
 those sketches will not survive the session. Do not re-argue the point every turn.
+
+Obsidian setup — download, vault, optional companion skills — is in the knowledge-network reference
+indexed below, so a user who wants it but has none installed can still be helped.
 
 ## Selection logic (read the domain file only when needed)
 

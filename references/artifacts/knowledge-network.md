@@ -87,6 +87,35 @@ agree** — their files, their call.
 Migrate in one pass, keep the numbers monotonic (oldest point gets `N01`), and say what was
 renamed. Do not renumber later to "tidy up".
 
+## The top of INDEX.md
+
+`INDEX.md` is the one file read before anything else happens, so its first lines carry the state
+that must never be skipped. Two blocks go **above** the goal:
+
+```markdown
+# <subject> · 巩固进度
+
+- 技能版本：0.2.6（2026-11-23）
+- 环境
+  - 讲解页工具：answer-me-with-html 可用（2026-11-23 探测）
+  - 绘图解释器：<absolute path>（2026-11-23 用户指定）
+  - 笔记工具：Obsidian 未启用（2026-11-23 问过）
+  - 工具提议：开启
+
+- 更新：<date>
+- 目标：…
+```
+
+- **Why at the top.** The goal and the status table get read anyway; a block at the bottom is the
+  one that disappears when a session is busy. Position is the only weight a plain file has.
+- **技能版本** is the skill's `metadata.version` at the moment the project was last brought up to
+  date. When it differs from the installed skill, decide whether the change touches artefacts that
+  already exist, and ask before rewriting anything. Never migrate silently.
+- **环境** records what was found or decided, so the skill stops asking. `工具提议：关闭` means the
+  user does not want the three tool questions at all.
+- A project older than this block has no `技能版本` line: treat the version as unknown, run the
+  checks once, and write the block.
+
 ## Note format
 
 One short note per knowledge point. Short enough to reread in a minute. A stable field set:
