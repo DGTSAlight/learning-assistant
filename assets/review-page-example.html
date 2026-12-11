@@ -8,16 +8,16 @@
 <style>
   *{box-sizing:border-box}
   :root{
-    --bg:#f6f6f4; --card:#ffffff; --ink:#1c1c1e; --mute:#6b6b70; --line:#e2e2dd;
+    --bg:#edf2f8; --card:#fbfdff; --ink:#172a43; --mute:#4a617a; --line:#c5d4e4;
     --ok:#176b41; --ok-bg:#eaf4ee; --no:#a8271f; --no-bg:#fceceb;
-    --accent:#2f5fd0; --accent-bg:#eef2fc; --warn:#7a5100; --warn-bg:#fbf2e2;
-    --r:12px;
+    --accent:#214e84; --accent-bg:#e7eff8; --warn:#7a5100; --warn-bg:#fbf2e2;
+    --r:8px;
   }
   @media (prefers-color-scheme: dark){
     :root{
-      --bg:#161719; --card:#1e1f22; --ink:#e9ebee; --mute:#9aa0a8; --line:#33353a;
+      --bg:#111d2a; --card:#192939; --ink:#e5eef8; --mute:#a4b9d0; --line:#3c5067;
       --ok:#5ecf94; --ok-bg:#14291d; --no:#f08a82; --no-bg:#2f1917;
-      --accent:#93b2f6; --accent-bg:#1a2336; --warn:#dfb168; --warn-bg:#2b2213;
+      --accent:#a7cdf8; --accent-bg:#223c56; --warn:#dfb168; --warn-bg:#2b2213;
     }
   }
   html{-webkit-text-size-adjust:100%}
@@ -89,16 +89,22 @@
   .why{font-size:13.5px;color:var(--mute)}
   .why summary{cursor:pointer;color:var(--accent);font-size:12.5px}
   .why p{margin:8px 0 0;color:var(--ink)}
-  .ask{font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--mute)}
-  .ask:hover{border-color:var(--accent);color:var(--accent)}
-  .q[data-mastered="1"]{background:var(--ok-bg);border-radius:10px;padding-left:12px;padding-right:12px;border-top-color:transparent}
-  .q[data-mastered="1"] .q-no{color:var(--ok)}
+  .ask,.retry{font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--mute)}
+  .ask:hover,.retry:hover{border-color:var(--accent);color:var(--accent)}
+  .opt:disabled{cursor:default}
+  .q[data-practiced="1"]{background:var(--ok-bg);border-radius:10px;padding-left:12px;padding-right:12px;border-top-color:transparent}
+  .q[data-practiced="1"] .q-no{color:var(--ok)}
   .toast{margin:12px 0 0;font-size:12.5px;color:var(--accent)}
   .plan-box{width:100%;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px;
     background:var(--bg);color:var(--ink);font:12.5px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical}
   .empty{margin:16px 0 0;font-size:13px;color:var(--mute)}
   .next{margin:16px 0 0;padding:12px 14px;background:var(--accent-bg);border-radius:9px;font-size:13.5px;color:var(--ink)}
   .next b{font-weight:600}
+  .progress-tools{margin-top:14px;font-size:13px;color:var(--mute)}
+  .progress-tools summary{cursor:pointer;color:var(--accent)}
+  .progress-tools .bar-btns{margin-top:8px}
+  #historyEntries{white-space:pre-line}
+  #storageNotice,#resetControls{color:var(--no)}
   .cell{fill:none;stroke:var(--line);stroke-width:1.5}
   .cell-off{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:5 4}
   .hl{fill:var(--accent-bg)}
@@ -124,25 +130,68 @@
   code{font:12.5px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--bg);
     padding:1px 5px;border-radius:5px;border:1px solid var(--line)}
   @media print{
-    body{background:#fff}
-    .bar-btns,.ask,.toast,.plan-box,#links{display:none !important}
+    :root{color-scheme:light;--bg:#fff;--card:#fff;--ink:#121820;--mute:#4a5361;--line:#ccc;
+      --accent:#214e84;--accent-bg:#f2f6fa;--ok:#176b41;--ok-bg:#eaf4ee;
+      --no:#a8271f;--no-bg:#fceceb;--warn:#7a5100;--warn-bg:#fbf2e2}
+    .bar-btns,.ask,.retry,.toast,.plan-box,.progress-tools,#links{display:none !important}
     .card{border-color:#ccc;break-inside:avoid}
     .q[hidden]{display:block !important}
+  }
+
+  body{font-family:"Microsoft YaHei","Segoe UI",system-ui,sans-serif;line-height:1.7}
+  .wrap>header{border-top:4px solid var(--accent);padding-top:15px;min-width:0}
+  .wrap>header .eyebrow{font-family:"Cascadia Mono",Consolas,monospace;color:var(--accent)}
+  .wrap h1{font-size:clamp(24px,4vw,36px);font-weight:650;margin:7px 0 8px}
+  .wrap .sub{font-size:14px}
+  .card-head{padding:0 0 10px;border-bottom:1px solid var(--line)}
+  .card-head h2{font-size:16px;color:var(--ink)}
+  .wrap .chip{border-radius:4px}
+  .wrap .q-text{font-weight:550}
+  .wrap .opt,.wrap .ghost,.wrap .solid,.wrap .retry,.wrap .ask{border-radius:5px;min-height:36px}
+  .wrap .opt{background:var(--card)}
+  .wrap .opt.right{background:var(--ok-bg)}
+  .wrap .opt.wrong{background:var(--no-bg)}
+  .wrap #stat,.wrap #ringLabel{font-variant-numeric:tabular-nums}
+  .wrap :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .section-jumps{display:flex;gap:8px 16px;flex-wrap:wrap;margin:0 0 18px;font-size:13px}
+  .section-jumps a{color:var(--accent);text-underline-offset:4px;padding:3px 0}
+  @media (pointer:coarse){.wrap .opt,.wrap .ghost,.wrap .solid,.wrap .ask,.wrap .retry{min-height:44px}}
+  @media print{.section-jumps{display:none}.wrap .card{margin-bottom:12px}}
+  .wrap{max-width:1160px;padding:28px 20px 60px}
+  .wrap>.card{padding:16px 18px;min-width:0}
+  .wrap .chips{margin-bottom:8px}
+  .wrap>#quiz{border-top:3px solid var(--accent)}
+  .wrap .points{font-size:13px}
+  .wrap .fig figcaption{font-size:12px}
+  @media screen and (min-width:820px){
+    .wrap{display:grid;grid-template-columns:minmax(275px,.82fr) minmax(0,1.18fr);column-gap:20px;align-items:start}
+    .wrap>header{grid-column:1/-1;grid-row:1}
+    .wrap>#recap{grid-column:1;grid-row:2}
+    .wrap>#map{grid-column:1;grid-row:3}
+    .wrap>#links{grid-column:1;grid-row:4}
+    .wrap>#quiz{grid-column:2;grid-row:2/span 3}
+    .wrap>.foot{grid-column:1/-1}
   }
 </style>
 </head>
 <body>
 <main class="wrap" data-key="DEMO-R01" data-code="R01" data-title="二分查找的区间定义">
   <header>
-    <p class="eyebrow">示例科目 · 复习页 R01</p>
+    <p class="eyebrow">复习页 R01</p>
     <h1>二分查找的区间定义</h1>
     <p class="sub">区间是闭是开，决定 while 条件和指针更新——三者必须自洽。</p>
     <ul class="chips">
-      <li class="chip chip-warn">状态：shaky</li>
+      <li class="chip chip-warn">状态：待巩固</li>
       <li class="chip">上次检查 2026-01-01 · 未通过</li>
       <li class="chip">下次复习 2026-01-04</li>
       <li class="chip" id="visits">本页第 1 次打开</li>
     </ul>
+  <nav class="section-jumps" aria-label="跳转到复习内容">
+    <a href="#recap">一页速记</a>
+    <a href="#quiz">错题重刷</a>
+    <a href="#map">知识关系</a>
+    <a href="#history" id="jumpHistory">历史错题</a>
+  </nav>
   </header>
 
   <section class="card" id="recap" aria-labelledby="recap-h">
@@ -221,15 +270,15 @@
     </div>
 
     <div class="quiz-bar">
-      <span id="stat">已答 0 / 4 · 待重刷 0 · 已掌握 0</span>
+      <span id="stat">已答 0 / 4 · 待重刷 0 · 练习通过 0</span>
       <div class="bar-btns">
         <button type="button" class="ghost" id="onlyWrong" aria-pressed="false">只刷错题</button>
-        <button type="button" class="ghost" id="resetAll">重置进度</button>
         <button type="button" class="solid" id="copyPlan">复制复习指令</button>
       </div>
     </div>
 
     <p class="toast" id="toast" role="status" hidden></p>
+    <p class="toast" id="storageNotice" role="status" hidden></p>
     <textarea class="plan-box" id="planBox" rows="4" readonly hidden aria-label="复习指令"></textarea>
     <p class="empty" id="empty" hidden>没有待重刷的错题。再点一次「只刷错题」可以回到全部题目。</p>
 
@@ -250,6 +299,7 @@
         <div class="q-foot">
           <details class="why"><summary>为什么</summary><p>循环条件不是背下来的，是从「区间里还剩几个候选」推出来的：闭区间的长度是 right - left + 1，等于 1 时还有元素，所以条件是 left &lt;= right。</p></details>
           <button type="button" class="ask" hidden>追问这题</button>
+          <button type="button" class="retry" hidden>开始重做本题</button>
         </div>
       </article>
 
@@ -268,6 +318,7 @@
         <div class="q-foot">
           <details class="why"><summary>为什么</summary><p>收缩的唯一要求是「候选区间严格变小，且被排除的元素确实不含答案」。mid 既然已经比过，就不该留在区间里。</p></details>
           <button type="button" class="ask" hidden>追问这题</button>
+          <button type="button" class="retry" hidden>开始重做本题</button>
         </div>
       </article>
 
@@ -286,6 +337,7 @@
         <div class="q-foot">
           <details class="why"><summary>为什么</summary><p>把不变量写下来：left 左侧全部 &lt; target，right 右侧全部 &gt; target。循环结束时不变量仍然成立，答案就落在边界上。</p></details>
           <button type="button" class="ask" hidden>追问这题</button>
+          <button type="button" class="retry" hidden>开始重做本题</button>
         </div>
       </article>
 
@@ -304,12 +356,36 @@
         <div class="q-foot">
           <details class="why"><summary>为什么</summary><p>二分只有两类 bug：区间没变小（死循环）和排除错了（漏解）。对着这两条检查，比跑一百组用例更可靠。</p></details>
           <button type="button" class="ask" hidden>追问这题</button>
+          <button type="button" class="retry" hidden>开始重做本题</button>
         </div>
       </article>
 
     </div>
 
     <p class="next" id="nextAction">还没作答。先做完这 4 道，错题会自动进入重刷池。</p>
+    <details class="progress-tools" id="history">
+      <summary>历史错题</summary>
+      <p id="historyEntries">暂无历史错题。</p>
+    </details>
+    <details class="progress-tools" id="backup">
+      <summary>进度备份与清空</summary>
+      <p>将备份文本保存到本地，换浏览器或自动保存失败时，可以在同一题库恢复。</p>
+      <button type="button" class="ghost" id="exportProgress">生成进度备份</button>
+      <textarea class="plan-box" id="exportBox" rows="4" readonly hidden aria-label="进度备份，生成后手动复制"></textarea>
+      <textarea class="plan-box" id="importBox" rows="4" aria-label="粘贴进度备份" placeholder="粘贴同一题库的进度备份"></textarea>
+      <div class="bar-btns">
+        <button type="button" class="ghost" id="importProgress">以备份替换本页进度</button>
+        <button type="button" class="ghost" id="resetAll">清空本页进度…</button>
+      </div>
+      <p class="toast" id="backupNotice" role="status" hidden></p>
+      <div id="resetControls" hidden>
+        <p>清空后会移除本页答题和历史错题。可先生成并保存备份。</p>
+        <div class="bar-btns">
+          <button type="button" class="ghost" id="cancelReset">取消</button>
+          <button type="button" class="ghost" id="confirmReset">确认清空</button>
+        </div>
+      </div>
+    </details>
   </section>
 
   <section class="card" id="map" aria-labelledby="map-h">
@@ -365,9 +441,9 @@
   </section>
 
   <p class="foot">
-    本页是单文件、离线可用的复习页：进度只存在本机浏览器的 localStorage 里，不会上传，也不会自动发送任何消息。<br>
-    题目全部是选择题；点选项立即本地判定，连续两次答对即移出错题池。想让我出变式题时，用「复制复习指令」把结果带回去。<br>
-    这是示例模板：知识点、题目与文件名都是占位，复制后请整体替换，并保留 main 上的 data-key / data-code / data-title 三个属性。
+    本页可离线作答。浏览器允许本地存储时，同一浏览器重新打开可恢复进度。可手动保存备份文本以跨浏览器恢复。<br>
+    点选后显示反馈。开始重做本题才会开启下一次作答，连续两次答对即通过本题练习，历史错题仍可查看。用「复制复习指令」可请助手出迁移题。<br>
+    制作新页时替换示例内容，保留 main 上的三个属性。为 data-key 设置唯一的课程与页编号，为 data-q 设置稳定题号。新增或重新排题可保留进度，修改或删除原题时请更换页键。
   </p>
 </main>
 
@@ -376,20 +452,34 @@
   'use strict';
 
   var root = document.querySelector('main');
-  var KEY = 'review:' + (root.getAttribute('data-key') || 'R01');
+  var PAGE = root.getAttribute('data-key');
+  var KEY = 'review:' + PAGE;
   var CODE = root.getAttribute('data-code') || 'R01';
   var TITLE = root.getAttribute('data-title') || '';
   var articles = document.querySelectorAll('.q');
   var TOTAL = articles.length;
-  var state = { q: {}, visits: 0, last: '' };
+  var bank = Object.create(null);
+  var definitions = Array.from(articles, function (article) {
+    var id = article.getAttribute('data-q');
+    var correct = article.getAttribute('data-answer');
+    var choices = Array.from(optsOf(article), function (option) {
+      return [option.getAttribute('data-key'), textOf(option)];
+    }).sort();
+    var definition = [id, questionText(article), correct, choices];
+    bank[id] = { correct: correct, keys: choices.map(function (choice) { return choice[0]; }),
+      definition: JSON.stringify(definition) };
+    return definition;
+  }).sort();
+  var identity = JSON.stringify(definitions);
+  var validPage = Boolean(PAGE) && TOTAL > 0 && Object.keys(bank).length === TOTAL
+    && definitions.every(function (item) {
+      var keys = bank[item[0]].keys;
+      return item[0] && keys.includes(item[2]) && new Set(keys).size === keys.length;
+    });
+  var state = fresh(0);
   var storage = null;
-
-  try {
-    window.localStorage.setItem(KEY + ':probe', '1');
-    window.localStorage.removeItem(KEY + ':probe');
-    storage = window.localStorage;
-  } catch (e) { storage = null; }
-
+  var storedRaw = null;
+  var storageBlocked = false;
   var stat = document.getElementById('stat');
   var ring = document.getElementById('ring');
   var ringLabel = document.getElementById('ringLabel');
@@ -401,97 +491,198 @@
   var planBox = document.getElementById('planBox');
   var empty = document.getElementById('empty');
   var visits = document.getElementById('visits');
+  var storageNotice = document.getElementById('storageNotice');
+  var backupNotice = document.getElementById('backupNotice');
+  var historyEntries = document.getElementById('historyEntries');
+  var importBox = document.getElementById('importBox');
+  var exportBox = document.getElementById('exportBox');
+  var resetControls = document.getElementById('resetControls');
+
+  function fresh(visitCount) {
+    return { version: 2, page: PAGE, bank: identity, visits: visitCount, q: Object.create(null) };
+  }
+
+  function blankRecord() {
+    return { n: 0, streak: 0, wrong: 0, last: '', ok: false, retry: false, lastWrong: '' };
+  }
+
+  function isRecord(value) { return value && typeof value === 'object' && !Array.isArray(value); }
+  function isCount(value) { return Number.isSafeInteger(value) && value >= 0; }
+
+  function compatibleQuestionIds(serialized) {
+    if (typeof serialized !== 'string') { return null; }
+    var oldDefinitions = JSON.parse(serialized);
+    if (!Array.isArray(oldDefinitions)) { return null; }
+    var ids = new Set();
+    for (var i = 0; i < oldDefinitions.length; i++) {
+      var old = oldDefinitions[i];
+      if (!Array.isArray(old) || !bank[old[0]] || ids.has(old[0])
+          || bank[old[0]].definition !== JSON.stringify(old)) { return null; }
+      ids.add(old[0]);
+    }
+    return ids;
+  }
+
+  function decode(parsed, legacy) {
+    if (!isRecord(parsed) || !isCount(parsed.visits) || !isRecord(parsed.q)) { return null; }
+    if (!legacy && (parsed.version !== 2 || parsed.page !== PAGE)) { return null; }
+    var allowedIds = legacy ? new Set(Object.keys(bank)) : compatibleQuestionIds(parsed.bank);
+    if (!allowedIds) { return null; }
+
+    var next = fresh(parsed.visits);
+    var ids = Object.keys(parsed.q);
+    for (var i = 0; i < ids.length; i++) {
+      var id = ids[i], old = parsed.q[id], question = bank[id];
+      if (!allowedIds.has(id) || !isRecord(old) || !isCount(old.n) || !isCount(old.wrong) || !isCount(old.streak)) { return null; }
+      if (old.wrong > old.n || old.streak > old.n - old.wrong || typeof old.ok !== 'boolean') { return null; }
+      if (old.n === 0 && (old.last !== '' || old.ok)) { return null; }
+      if (old.n > 0 && (!question.keys.includes(old.last) || old.ok !== (old.last === question.correct))) { return null; }
+      if (old.ok && old.streak === 0) { return null; }
+      if (!old.ok && (old.streak !== 0 || (old.n > 0 && old.wrong === 0))) { return null; }
+
+      var retry = legacy ? false : old.retry;
+      var lastWrong = legacy ? (old.ok ? '' : old.last) : old.lastWrong;
+      if (typeof retry !== 'boolean' || (retry && old.n === 0)) { return null; }
+      if (lastWrong !== '' && (old.wrong === 0 || lastWrong === question.correct || !question.keys.includes(lastWrong))) { return null; }
+      if (!legacy && old.n > 0 && !old.ok && lastWrong !== old.last) { return null; }
+      next.q[id] = { n: old.n, streak: old.streak, wrong: old.wrong, last: old.last,
+        ok: old.ok, retry: retry, lastWrong: lastWrong };
+    }
+    return next;
+  }
+
+  function notice(element, message) {
+    element.textContent = message;
+    element.hidden = !message;
+  }
 
   function load() {
-    if (!storage) { return; }
+    if (!validPage) {
+      notice(storageNotice, '页键或题号无效，无法保存或恢复进度。');
+      return;
+    }
     try {
-      var raw = storage.getItem(KEY);
-      if (!raw) { return; }
-      var parsed = JSON.parse(raw);
-      if (parsed && parsed.q) { state = parsed; }
-    } catch (e) { state = { q: {}, visits: 0, last: '' }; }
+      storage = window.localStorage;
+      storedRaw = storage.getItem(KEY);
+    } catch (e) {
+      storage = null;
+      notice(storageNotice, '此浏览器不允许保存进度。关闭前请在「进度备份与清空」生成备份。');
+      return;
+    }
+    if (storedRaw === null) { return; }
+
+    try {
+      var parsed = JSON.parse(storedRaw);
+      var legacy = isRecord(parsed) && (parsed.version === undefined || parsed.version === 1);
+      var restored = decode(parsed, legacy);
+      if (restored) { state = restored; return; }
+    } catch (e) { /* Keep an unreadable stored record untouched. */ }
+    storageBlocked = true;
+    notice(storageNotice, '这个页键已有其他题库或无法读取的记录，原记录已保留。本次进度请手动备份。');
   }
 
   function save() {
-    if (!storage) { return; }
-    try { storage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* quota or private mode */ }
+    if (!storage || storageBlocked) { return false; }
+    try {
+      if (storage.getItem(KEY) !== storedRaw) {
+        notice(storageNotice, '其他页面已更新此进度，本次改动未保存。请先备份，再重新打开本页。');
+        return false;
+      }
+      var serialized = JSON.stringify(state);
+      storage.setItem(KEY, serialized);
+      storedRaw = serialized;
+      notice(storageNotice, '');
+      return true;
+    } catch (e) {
+      notice(storageNotice, '本次进度写入失败。关闭前请在「进度备份与清空」生成备份。');
+      return false;
+    }
   }
 
   function rec(id) {
-    if (!state.q[id]) { state.q[id] = { n: 0, streak: 0, wrong: 0, last: '', ok: false }; }
+    if (!state.q[id]) { state.q[id] = blankRecord(); }
     return state.q[id];
   }
 
   function optsOf(article) { return article.querySelectorAll('.opt'); }
+  function needsRetry(record) { return record.wrong > 0 && record.streak < 2; }
 
-  function paint(article, key, right) {
+  function paint(article, record) {
     var opts = optsOf(article);
-    var i;
-    for (i = 0; i < opts.length; i++) {
-      opts[i].classList.remove('chosen');
-      opts[i].classList.remove('right');
-      opts[i].classList.remove('wrong');
-      opts[i].setAttribute('aria-pressed', 'false');
-    }
-    for (i = 0; i < opts.length; i++) {
-      if (opts[i].getAttribute('data-key') === key) {
+    var showAnswer = record.n > 0 && !record.retry;
+    if (record.streak >= 2) { article.setAttribute('data-practiced', '1'); }
+    else { article.removeAttribute('data-practiced'); }
+    for (var i = 0; i < opts.length; i++) {
+      opts[i].classList.remove('chosen', 'right', 'wrong');
+      opts[i].disabled = showAnswer;
+      var chosen = showAnswer && opts[i].getAttribute('data-key') === record.last;
+      opts[i].setAttribute('aria-pressed', chosen ? 'true' : 'false');
+      if (chosen) {
         opts[i].classList.add('chosen');
-        opts[i].classList.add(right ? 'right' : 'wrong');
-        opts[i].setAttribute('aria-pressed', 'true');
+        opts[i].classList.add(record.ok ? 'right' : 'wrong');
       }
     }
     var fb = article.querySelector('.fb');
-    fb.setAttribute('data-verdict', right ? 'ok' : 'no');
-    fb.hidden = false;
+    if (showAnswer) { fb.setAttribute('data-verdict', record.ok ? 'ok' : 'no'); }
+    else { fb.removeAttribute('data-verdict'); }
+    fb.hidden = !showAnswer;
     var why = article.querySelector('.why');
-    if (why) { why.open = !right; }
+    if (why) { why.open = showAnswer && !record.ok; }
     var ask = article.querySelector('.ask');
-    if (ask) { ask.hidden = false; }
+    if (ask) { ask.hidden = !showAnswer; }
+    var retry = article.querySelector('.retry');
+    if (retry) { retry.hidden = !showAnswer; }
   }
 
   function answer(article, key) {
     var id = article.getAttribute('data-q');
-    var right = key === article.getAttribute('data-answer');
     var r = rec(id);
+    if (r.n > 0 && !r.retry) { return; }
 
+    var right = key === article.getAttribute('data-answer');
     r.n = r.n + 1;
-    if (right) { r.streak = r.streak + 1; } else { r.streak = 0; r.wrong = r.wrong + 1; }
+    if (right) { r.streak = r.streak + 1; }
+    else { r.streak = 0; r.wrong = r.wrong + 1; r.lastWrong = key; }
     r.last = key;
     r.ok = right;
-    state.last = 'answered';
+    r.retry = false;
 
-    if (r.streak >= 2) { article.setAttribute('data-mastered', '1'); }
-    else { article.removeAttribute('data-mastered'); }
-
-    paint(article, key, right);
+    paint(article, r);
     update();
+    applyFilter();
     save();
   }
 
   function update() {
-    var answered = 0, live = 0, mastered = 0;
+    var answered = 0, live = 0, passed = 0, history = [];
     var i, r;
     for (i = 0; i < articles.length; i++) {
       r = rec(articles[i].getAttribute('data-q'));
       if (r.n > 0) { answered = answered + 1; }
-      if (r.wrong > 0 && r.streak < 2) { live = live + 1; }
-      if (r.streak >= 2) { mastered = mastered + 1; }
+      if (needsRetry(r)) { live = live + 1; }
+      if (r.streak >= 2) { passed = passed + 1; }
+      if (r.wrong > 0) {
+        history.push('第 ' + (i + 1) + ' 题：累计错 ' + r.wrong + ' 次，作答 ' + r.n + ' 次'
+          + (r.lastWrong ? '，最近选错 ' + r.lastWrong.toUpperCase() : '')
+          + (needsRetry(r) ? '（待重刷）' : '（已通过重刷）'));
+      }
     }
 
-    stat.textContent = '已答 ' + answered + ' / ' + TOTAL + ' · 待重刷 ' + live + ' · 已掌握 ' + mastered;
-    ringLabel.textContent = mastered + '/' + TOTAL;
+    historyEntries.textContent = history.join('\n') || '暂无历史错题。';
+    stat.textContent = '已答 ' + answered + ' / ' + TOTAL + ' · 待重刷 ' + live + ' · 练习通过 ' + passed;
+    ringLabel.textContent = passed + '/' + TOTAL;
     var C = 100.5;
     ring.setAttribute('stroke-dasharray', String(C));
-    ring.setAttribute('stroke-dashoffset', String(C * (1 - mastered / TOTAL)));
+    ring.setAttribute('stroke-dashoffset', String(C * (1 - passed / (TOTAL || 1))));
 
-    if (mastered === TOTAL) {
-      nextAction.innerHTML = '<b>全部掌握。</b>下一步：让助手出一道迁移题（换一个场景或换一组数据），确认不是记住了这四道。';
+    if (TOTAL > 0 && passed === TOTAL) {
+      nextAction.innerHTML = '<b>本页练习已通过。</b>下一步：请助手出一道不同情境的题，检验能否独立应用。';
     } else if (live > 0) {
-      nextAction.innerHTML = '<b>先重刷 ' + live + ' 道错题。</b>连续两次答对才算掌握；全部清空后再点「复制复习指令」让我出变式题。';
-    } else if (answered === 0) {
-      nextAction.innerHTML = '还没作答。先做完这 ' + TOTAL + ' 道，错题会自动进入重刷池。';
+      nextAction.innerHTML = '<b>先重刷 ' + live + ' 道错题。</b>点「开始重做本题」开启下一次作答。连续两次答对后可移出待重刷列表。';
+    } else if (answered < TOTAL) {
+      nextAction.textContent = '还剩 ' + (TOTAL - answered) + ' 道题未答。答错的题会进入待重刷列表。';
     } else {
-      nextAction.innerHTML = '<b>再做一遍。</b>同一题连续两次答对才移出错题池，避免一次蒙对。';
+      nextAction.textContent = '每题连续两次答对即通过本题练习。也可请助手出变式题。';
     }
   }
 
@@ -501,7 +692,7 @@
     var i, r, show;
     for (i = 0; i < articles.length; i++) {
       r = rec(articles[i].getAttribute('data-q'));
-      show = only ? (r.wrong > 0 && r.streak < 2) : true;
+      show = !only || needsRetry(r);
       articles[i].hidden = !show;
       if (show) { shown = shown + 1; }
     }
@@ -509,6 +700,12 @@
   }
 
   function textOf(el) { return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }
+
+  function questionText(article) {
+    var full = textOf(article.querySelector('.q-text'));
+    var label = textOf(article.querySelector('.q-no'));
+    return full.startsWith(label) ? full.slice(label.length).trim() : full;
+  }
 
   function answerText(article) {
     var key = article.getAttribute('data-answer');
@@ -536,13 +733,15 @@
       toast.textContent = '浏览器不允许直接写剪贴板，指令已放在下面的框里，手动复制即可。';
       toast.hidden = false;
     };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () {
-        toast.textContent = okMsg;
-        toast.hidden = false;
-      }, fallback);
-      return;
-    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          toast.textContent = okMsg;
+          toast.hidden = false;
+        }, fallback);
+        return;
+      }
+    } catch (e) { /* Try selecting the text below. */ }
     try {
       planBox.value = text;
       planBox.hidden = false;
@@ -563,40 +762,47 @@
     for (i = 0; i < articles.length; i++) {
       r = rec(articles[i].getAttribute('data-q'));
       n = i + 1;
-      if (r.wrong > 0 && r.streak < 2) { wrongNos.push(n); }
+      if (needsRetry(r)) { wrongNos.push(n); }
       if (r.streak >= 2) { doneNos.push(n); }
     }
     var head = '复习 ' + CODE + '「' + TITLE + '」。';
     if (wrongNos.length === 0 && doneNos.length === TOTAL) {
-      return head + '4 道题都已连续答对两次。请出一道迁移题（换一个场景或换一组数据）检验是否真掌握，先让我判断，再给反馈；不要重讲整页内容。';
+      return head + TOTAL + ' 道题都已通过本页练习。请出一道迁移题检验我能否独立应用，先让我判断，再给反馈；不要重讲整页内容。';
     }
     if (wrongNos.length === 0) {
-      return head + '本次错题重刷：暂无待重刷的错题。请按这 4 道题的知识点出一道变式题，先让我判断，再给反馈。';
+      return head + '本次错题重刷：暂无待重刷的错题。请按这 ' + TOTAL + ' 道题的知识点出一道变式题，先让我判断，再给反馈。';
     }
-    return head + '本次错题重刷：第 ' + wrongNos.join('、') + ' 题仍错（待重刷）'
-      + (doneNos.length ? '，第 ' + doneNos.join('、') + ' 题已连续答对两次' : '')
+    return head + '本次错题重刷：第 ' + wrongNos.join('、') + ' 题待重刷'
+      + (doneNos.length ? '，第 ' + doneNos.join('、') + ' 题已通过本页练习' : '')
       + '。请只针对错题出 2 道变式题（换一个场景或换一组数据），先让我判断，再给反馈；不要重讲整页内容。';
   }
 
   function askPrompt(article) {
     var no = textOf(article.querySelector('.q-no'));
-    var body = textOf(article.querySelector('.q-text')).replace(/^\d+\s*/, '');
+    var body = questionText(article);
     return '复习页 ' + CODE + ' 第 ' + no + ' 题。题目：' + body
       + ' 我的选择是：' + chosenText(article) + '。正确答案是：' + answerText(article)
-      + '。请只讲我这一步错在哪个判据上，用一句话给我一个能在波形上检验的方法，不要重讲整章。';
+      + '。请指出我这一步用错的判据，并给一个可自己检查的方法，不要重讲整章。';
   }
 
   function bind(article) {
     var opts = optsOf(article);
-    var i;
-    for (i = 0; i < opts.length; i++) {
-      (function (opt) {
-        opt.addEventListener('click', function () {
-          answer(article, opt.getAttribute('data-key'));
-          applyFilter();
-        });
-      })(opts[i]);
+    Array.from(opts).forEach(function (opt) {
+      opt.addEventListener('click', function () { answer(article, opt.getAttribute('data-key')); });
+    });
+
+    var retry = article.querySelector('.retry');
+    if (retry) {
+      retry.addEventListener('click', function () {
+        var r = rec(article.getAttribute('data-q'));
+        if (r.n === 0 || r.retry) { return; }
+        r.retry = true;
+        paint(article, r);
+        if (opts.length) { opts[0].focus(); }
+        save();
+      });
     }
+
     var ask = article.querySelector('.ask');
     if (ask) {
       ask.addEventListener('click', function () {
@@ -605,18 +811,14 @@
     }
   }
 
-  function restore() {
-    var i, r, id;
-    for (i = 0; i < articles.length; i++) {
-      id = articles[i].getAttribute('data-q');
-      r = rec(id);
-      if (r.streak >= 2) { articles[i].setAttribute('data-mastered', '1'); }
-      if (r.n > 0 && r.last) { paint(articles[i], r.last, r.ok); }
+  function refresh() {
+    for (var i = 0; i < articles.length; i++) {
+      paint(articles[i], rec(articles[i].getAttribute('data-q')));
     }
+    visits.textContent = '本页第 ' + state.visits + ' 次打开';
+    update();
+    applyFilter();
   }
-
-  load();
-  restore();
 
   for (var k = 0; k < articles.length; k++) { bind(articles[k]); }
 
@@ -626,43 +828,63 @@
     applyFilter();
   });
 
-  resetAll.addEventListener('click', function () {
-    state = { q: {}, visits: state.visits, last: '' };
-    save();
-    for (var i = 0; i < articles.length; i++) {
-      articles[i].removeAttribute('data-mastered');
-      articles[i].hidden = false;
-      var opts = optsOf(articles[i]);
-      for (var j = 0; j < opts.length; j++) {
-        opts[j].classList.remove('chosen');
-        opts[j].classList.remove('right');
-        opts[j].classList.remove('wrong');
-        opts[j].setAttribute('aria-pressed', 'false');
-      }
-      var fb = articles[i].querySelector('.fb');
-      fb.hidden = true;
-      var why = articles[i].querySelector('.why');
-      if (why) { why.open = false; }
-      var ask = articles[i].querySelector('.ask');
-      if (ask) { ask.hidden = true; }
+  document.getElementById('exportProgress').addEventListener('click', function () {
+    exportBox.value = JSON.stringify(state, null, 2);
+    exportBox.hidden = false;
+    exportBox.focus();
+    exportBox.select();
+    notice(backupNotice, '已生成备份文本，请复制后另存。');
+  });
+
+  document.getElementById('importProgress').addEventListener('click', function () {
+    var restored = null;
+    try { restored = validPage && decode(JSON.parse(importBox.value), false); } catch (e) { /* Invalid JSON. */ }
+    if (!restored) {
+      notice(backupNotice, '无法恢复。请检查备份是否完整，且来自同一页和同一版题库。');
+      return;
     }
+    state = restored;
+    resetControls.hidden = true;
+    refresh();
+    notice(backupNotice, save() ? '本页已恢复备份。' : '本次浏览已恢复备份，原备份请继续保留。');
+  });
+
+  resetAll.addEventListener('click', function () {
+    resetControls.hidden = false;
+    document.getElementById('cancelReset').focus();
+  });
+
+  document.getElementById('cancelReset').addEventListener('click', function () {
+    resetControls.hidden = true;
+    resetAll.focus();
+  });
+
+  document.getElementById('confirmReset').addEventListener('click', function () {
+    if (resetControls.hidden) { return; }
+    state = fresh(state.visits);
+    resetControls.hidden = true;
     onlyWrong.setAttribute('aria-pressed', 'false');
-    empty.hidden = true;
     toast.hidden = true;
     planBox.hidden = true;
-    update();
+    refresh();
+    notice(backupNotice, save() ? '本页进度和历史错题已清空。' : '仅清空了本次浏览中的进度。');
+    resetAll.focus();
   });
 
   copyPlan.addEventListener('click', function () {
     copy(planPrompt(), '已复制复习指令，粘贴到对话里即可。');
   });
 
-  state.visits = (state.visits || 0) + 1;
-  save();
-  visits.textContent = '本页第 ' + state.visits + ' 次打开' + (storage ? '' : '（本浏览器不允许保存进度）');
+  var jumpHistory = document.getElementById('jumpHistory');
+  var historyPanel = document.getElementById('history');
+  if (jumpHistory && historyPanel) {
+    jumpHistory.addEventListener('click', function () { historyPanel.open = true; });
+  }
 
-  update();
-  applyFilter();
+  load();
+  state.visits += 1;
+  refresh();
+  save();
 })();
 </script>
 </body>

@@ -21,7 +21,7 @@
   .opt.selected { border-color: var(--color-border-info, #185fa5);
                   background: var(--color-background-info, #e6f1fb); }
   .feedback { margin: 10px 0 0; font-size: 13px; min-height: 18px; }
-  label { display: block; margin: 12px 0 4px; font-size: 12px;
+  label > span { display: block; margin: 12px 0 4px; font-size: 12px;
           color: var(--color-text-secondary, #666); }
   textarea, input[type="text"] { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px;
           padding: 8px 10px; color: inherit;
@@ -39,9 +39,10 @@
 </style>
 </head>
 <body>
-<div class="card">
+<div class="card" id="learning-card-multi-select">
   <p class="eyebrow">Check &middot; study methods</p>
-  <p class="question" id="q">Which of these count as retrieval practice? Select all that apply.</p>
+  <p class="question" data-card-part="q">Which of these count as retrieval practice? Select all that apply.</p>
+  <p class="hint" data-card-part="text-fallback">If the card controls do not respond, reply in chat with your answer and a short reason. For a different difficulty, reply with “难度太高，需要大幅降低难度” or “难度太低，可以快速提升难度”.</p>
   <div class="options">
     <button type="button" class="opt" data-ok="0" aria-pressed="false">A. Re-reading the explanation until it feels familiar</button>
     <button type="button" class="opt" data-ok="1" aria-pressed="false">B. Recalling the idea with the book closed, then checking</button>
@@ -49,13 +50,15 @@
     <button type="button" class="opt" data-ok="0" aria-pressed="false">D. Highlighting key sentences and reviewing them once</button>
   </div>
   <div class="actions">
-    <button type="button" id="check" style="text-align:center;">Check locally</button>
+    <button type="button" data-card-part="check" style="text-align:center;">Check locally</button>
   </div>
-  <p class="feedback" id="fb"></p>
-  <label for="reason">Why these, and not the others? (optional but useful)</label>
-  <textarea id="reason" placeholder="Explain what makes an activity retrieval rather than review."></textarea>
+  <p class="feedback" data-card-part="fb"></p>
+  <label>
+    <span>Why these, and not the others? (optional but useful)</span>
+    <textarea data-card-part="reason" placeholder="Explain what makes an activity retrieval rather than review."></textarea>
+  </label>
   <div class="actions">
-    <button type="button" id="confirm" disabled>Confirm and send to assistant &#8599;</button>
+    <button type="button" data-card-part="confirm" disabled>Confirm and send to assistant &#8599;</button>
   </div>
   <div class="reserved">
     <p>Reserved options &mdash; not answers. They send immediately and are never judged right or wrong.</p>
@@ -66,48 +69,93 @@
             data-label="难度太低，可以快速提升难度 (Too easy - raise the difficulty quickly)"
             data-instruction="I do not need a check at this level. Skip the current difficulty tier and give a clearly harder question or a transfer variant on the same knowledge point, then re-check me.">难度太低，可以快速提升难度 (Too easy - raise the difficulty quickly)</button>
   </div>
-  <p class="hint" id="hint"></p>
+  <p class="hint" data-card-part="hint" role="status"></p>
 </div>
 <script>
-// Controls are found by id or class on purpose. Never use document.currentScript here:/n// it returns null in some inline renderers, the first line throws, and every button
-// below it ends up unbound - the card renders fine and nothing is clickable.
 (function () {
-  var question = document.getElementById('q').textContent.trim();
-  var opts = Array.prototype.slice.call(document.querySelectorAll('.opt'));
-  var checkBtn = document.getElementById('check');
-  var confirmBtn = document.getElementById('confirm');
-  var fb = document.getElementById('fb');
-  var hint = document.getElementById('hint');
-  var reason = document.getElementById('reason');
+  // Set a unique wrapper ID for each rendered card, in the markup and here.
+  // Some inline renderers do not expose document.currentScript.
+  var root = document.getElementById('learning-card-multi-select');
+  if (!root) { return; }
+
+  function part(name) {
+    return root.querySelector('[data-card-part="' + name + '"]');
+  }
+
+  var fallback = part('text-fallback');
+  var reserved = root.querySelectorAll('.reserved-btn');
+  var questionEl = part('q');
+  var opts = Array.prototype.slice.call(root.querySelectorAll('.opt'));
+  var checkBtn = part('check');
+  var confirmBtn = part('confirm');
+  var fb = part('fb');
+  var hint = part('hint');
+  var reason = part('reason');
   var checked = null;
 
+  if (!fallback || !questionEl || !fb || !hint || !confirmBtn || !opts.length || !checkBtn || !reason || reserved.length !== 2) { return; }
+  var question = questionEl.textContent.trim();
+
+  var pending = false;
+  var sentPrompts = [];
+
   function deliver(prompt) {
-    // Three rungs, and every one of them reports what actually happened:
-    // message return, then clipboard, then show the prompt in the card.
-    function showInline(reason) {
-      hint.textContent = reason + ' Select and copy the prompt: ' + prompt;
-      hint.style.userSelect = 'all';
-    }
-    if (typeof sendPrompt === 'function') {
-      try {
-        var sent = sendPrompt(prompt);
-        if (sent && typeof sent.then === 'function') {
-          sent.then(function () { hint.textContent = 'Sent to the assistant.'; },
-                    function () { showInline('Sending failed.'); });
-        } else {
-          hint.textContent = 'Sent to the assistant.';
-        }
-        return;
-      } catch (e) { /* treat a throwing sendPrompt as unavailable */ }
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(prompt).then(
-        function () { hint.textContent = 'Message return is unavailable. Prompt copied to clipboard.'; },
-        function () { showInline('Clipboard blocked.'); }
-      );
+    if (pending) { return; }
+    if (sentPrompts.indexOf(prompt) !== -1) {
+      hint.textContent = 'Already sent. Edit your answer or choose a different action to send something new.';
       return;
     }
-    showInline('Message return is unavailable.');
+
+    pending = true;
+    hint.textContent = 'Preparing your response...';
+    hint.style.userSelect = '';
+    hint.style.whiteSpace = '';
+
+    function showInline() {
+      pending = false;
+      hint.textContent = 'Select and copy the prompt, then paste it into chat to submit:\n\n' + prompt;
+      hint.style.userSelect = 'all';
+      hint.style.whiteSpace = 'pre-wrap';
+    }
+
+    function copied() {
+      pending = false;
+      hint.textContent = 'Prompt copied to clipboard. Paste it into chat to submit.';
+    }
+
+    function copyPrompt() {
+      try {
+        var clipboard = typeof navigator !== 'undefined' && navigator.clipboard;
+        if (clipboard && typeof clipboard.writeText === 'function') {
+          var write = clipboard.writeText(prompt);
+          if (write && typeof write.then === 'function') {
+            write.then(copied, showInline);
+            return;
+          }
+        }
+      } catch (e) { /* The clipboard can be blocked by the host. */ }
+      showInline();
+    }
+
+    function sent(result) {
+      if (result === false) { copyPrompt(); return; }
+      sentPrompts.push(prompt);
+      pending = false;
+      hint.textContent = 'Sent to the assistant.';
+    }
+
+    if (typeof sendPrompt === 'function') {
+      try {
+        var result = sendPrompt(prompt);
+        if (result && typeof result.then === 'function') {
+          result.then(sent, copyPrompt);
+        } else {
+          sent(result);
+        }
+        return;
+      } catch (e) { /* Continue to the clipboard when sending throws. */ }
+    }
+    copyPrompt();
   }
 
   function picked() {
@@ -165,11 +213,13 @@
     deliver(prompt);
   });
 
-  document.querySelectorAll('.reserved-btn').forEach(function (b) {
+  reserved.forEach(function (b) {
     b.addEventListener('click', function () {
       deliver(b.dataset.label + '. Current check: ' + question + '. ' + b.dataset.instruction);
     });
   });
+
+  fallback.hidden = true;
 })();
 </script>
 </body>

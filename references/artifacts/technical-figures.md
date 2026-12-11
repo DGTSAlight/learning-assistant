@@ -103,7 +103,12 @@ labelled sketch is acceptable. Being able to draw it is not a reason to draw it.
 
 ### 3.1 Finding a Python that has matplotlib
 
-Do not test only the interpreter bundled with the agent. Check in this order:
+Test an interpreter explicitly selected for the session or project first, then the saved user
+default. Check that the path exists and run it directly with
+`-c "import matplotlib; print(matplotlib.__version__)"`. Use a previously probed project
+interpreter if it still works and the selected settings did not yield one.
+If a selected interpreter fails, report the error once, leave the preference as saved, and
+continue through this discovery order:
 
 1. `python` / `python3` on PATH, and the agent's own interpreter.
 2. `conda env list` when `conda` is on PATH.
@@ -117,13 +122,10 @@ Do not test only the interpreter bundled with the agent. Check in this order:
 5. For each candidate run `<python> -c "import matplotlib; print(matplotlib.__version__)"`.
    Use the first one that succeeds and record the interpreter path actually used.
 
-**Read the record before probing.** The notes-root `INDEX.md` carries an `环境` block; if it names
-an interpreter, use that path and skip everything below. Only when there is no record does the
-probe run — and its result is written back, so the next session does not repeat it.
-
-When the record exists but the path no longer works, say so once and probe again; do not silently
-fall back to a different interpreter, because the figures would then be produced by a different
-matplotlib than the one the user approved.
+**Read the record before probing.** Check the environment block at the top of the notes-root
+`INDEX.md`. Record the interpreter that actually produced the figure and whether it was selected
+by the user or discovered. If a selected path stops working, tell the user which alternative
+produced the figure.
 
 After a probe with no record:
 

@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>提问卡 · 间隔复习</title>
+<style>
+  body.choice-set-demo{margin:0;padding:clamp(12px,4vw,30px);background:#edf2f8}
+  #learning-card-choice-set{
+    --board-surface:#fbfdff;--board-ink:#172a43;--board-muted:#4a617a;--board-line:#b9cce0;
+    --board-accent:#214e84;--board-tint:#e7eff8;--board-on:#fff;--board-ok:#175640;--board-no:#922e32;
+    color-scheme:light dark;
+    font:13px/1.6 "Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+    box-sizing:border-box;max-width:425px;margin-inline:auto;padding:13px;
+    border:1px solid var(--board-line);border-top:4px solid var(--board-accent);border-radius:5px;
+    color:var(--board-ink);background:var(--board-surface);
+  }
+  @media (prefers-color-scheme:dark){
+    body.choice-set-demo{background:#111d2a}
+    #learning-card-choice-set{
+      --board-surface:#192939;--board-ink:#e5eef8;--board-muted:#adc0d5;--board-line:#425873;
+      --board-accent:#a7cdf8;--board-tint:#223c56;--board-on:#122437;--board-ok:#9bd6b3;--board-no:#f6aeb0;
+    }
+  }
+  #learning-card-choice-set .eyebrow{font-size:12px;color:var(--board-accent);letter-spacing:.06em;margin:0 0 5px}
+  #learning-card-choice-set [hidden]{display:none!important}
+  #learning-card-choice-set button{
+    min-height:38px;padding:8px 10px;border:1px solid var(--board-line);border-radius:5px;
+    background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer;overflow-wrap:anywhere;
+  }
+  #learning-card-choice-set button:disabled{opacity:.55;cursor:default}
+  #learning-card-choice-set button:hover:not(:disabled){border-color:var(--board-accent)}
+  #learning-card-choice-set :focus-visible{outline:2px solid var(--board-accent);outline-offset:3px}
+  #learning-card-choice-set label>span{display:block;margin:6px 0 4px;font-size:12px;color:var(--board-muted)}
+  #learning-card-choice-set textarea{
+    box-sizing:border-box;width:100%;min-height:46px;padding:8px 10px;resize:vertical;
+    background:var(--board-tint);border:1px solid var(--board-line);border-radius:5px;color:var(--board-ink);font:inherit;font-size:14px;
+  }
+  #learning-card-choice-set .options{display:grid;border-block:1px solid var(--board-line)}
+  #learning-card-choice-set .opt{border-width:0 0 1px;border-radius:0;padding:6px 8px}
+  #learning-card-choice-set .opt:last-child{border-bottom:0}
+  #learning-card-choice-set .opt.selected{border-inline-start:3px solid var(--board-accent);background:var(--board-tint)}
+  #learning-card-choice-set .actions{display:grid;gap:8px;margin-top:6px}
+  #learning-card-choice-set .actions button{background:var(--board-accent);color:var(--board-on);border-color:transparent;text-align:center;font-weight:500}
+  #learning-card-choice-set .actions button:disabled{opacity:1;color:var(--board-muted);background:var(--board-tint);border-color:var(--board-line)}
+  #learning-card-choice-set .reserved{display:grid;gap:6px;margin-top:9px;padding-top:7px;border-top:1px solid var(--board-line)}
+  #learning-card-choice-set .reserved p{margin:0;font-size:12px;color:var(--board-muted)}
+  #learning-card-choice-set .reserved button{border-style:dashed;font-size:12px}
+  #learning-card-choice-set .hint{margin:12px 0 0;color:var(--board-muted);font-size:12px;overflow-wrap:anywhere}
+  #learning-card-choice-set .feedback:empty,#learning-card-choice-set .hint:empty{display:none}
+  @media (pointer:coarse){#learning-card-choice-set button{min-height:44px}#learning-card-choice-set textarea{font-size:16px}}
+  @media (pointer:fine){#learning-card-choice-set .reserved button{min-height:32px}}
+
+  #learning-card-choice-set .question-note{margin-top:12px;padding-top:9px;border-top:1px solid var(--board-line)}
+  #learning-card-choice-set .question-note summary{color:var(--board-accent);font-weight:600;cursor:pointer;padding:5px 0}
+  #learning-card-choice-set .question-note summary::marker{color:var(--board-accent)}
+  #learning-card-choice-set .note-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:5px}
+  #learning-card-choice-set .note-actions span{color:var(--board-muted);font-size:12px}
+  #learning-card-choice-set .note-actions button{background:var(--board-surface);color:var(--board-accent)}
+  #learning-card-choice-set .feedback[data-verdict="ok"]{color:var(--board-ok)}
+  #learning-card-choice-set .feedback[data-verdict="no"]{color:var(--board-no)}
+  @media (pointer:coarse){#learning-card-choice-set .question-note summary{min-height:44px;display:list-item}}
+
+  #learning-card-choice-set h1{margin:0 0 8px;font-size:clamp(19px,4vw,23px);line-height:1.3}
+  #learning-card-choice-set .task-question{padding:12px 0 13px;border-block-start:1px solid var(--board-line)}
+  #learning-card-choice-set .task-question .question{margin:0 0 8px;font-size:15px;line-height:1.55;font-weight:630}
+  #learning-card-choice-set .q-number{font:12px "Cascadia Mono",Consolas,monospace;color:var(--board-accent)}
+  #learning-card-choice-set .reason-panel{padding-left:9px;margin-top:8px;border-inline-start:2px solid var(--board-line)}
+  #learning-card-choice-set .reason-panel label>span{margin-top:0}
+  #learning-card-choice-set .reason-panel .feedback{margin:4px 0 0;font-size:12px}
+  #learning-card-choice-set .progress{color:var(--board-muted);font-size:12px;margin:0}
+  #learning-card-choice-set select{width:100%;min-width:0;min-height:36px;font:inherit;color:var(--board-ink);background:var(--board-surface);border:1px solid var(--board-line);border-radius:5px;padding:3px 8px}
+  @media(pointer:coarse){#learning-card-choice-set select{min-height:44px}}
+</style>
+</head>
+<body class="choice-set-demo">
+<main id="learning-card-choice-set">
+  <p class="eyebrow">理解验证</p>
+  <h1 data-card-part="title">间隔复习</h1>
+  <p class="hint" data-card-part="text-fallback">控件点不动时，按题号在聊天中回复选项，理由可选。也可以单独注明题号并提出疑问。</p>
+  <section class="task-question" data-question="1" data-wrong-hint="想一想，哪种做法能检验自己是否真的记得？" aria-labelledby="practice-question-1">
+    <h2 class="question" id="practice-question-1"><span class="q-number">01</span> <span data-role="title">两周后还想记得这个概念，哪种练习更合适？</span></h2>
+    <div class="options">
+      <button class="opt" type="button" aria-pressed="false" data-option="A" data-ok="0">A. 反复阅读讲解，直到读起来很熟悉</button>
+      <button class="opt" type="button" aria-pressed="false" data-option="B" data-ok="1">B. 合上笔记试着回忆，核对后隔一段时间重测</button>
+      <button class="opt" type="button" aria-pressed="false" data-option="C" data-ok="0">C. 圈出关键句，最后再快速看一遍</button>
+    </div>
+    <div class="reason-panel" hidden>
+      <label>
+        <span data-role="reason-label">选择理由（选填）</span>
+        <textarea data-role="reason" rows="2" placeholder="写一句选择依据"></textarea>
+      </label>
+      <p class="feedback" data-role="verdict" role="status"></p>
+    </div>
+  </section>
+  <section class="task-question" data-question="2" data-wrong-hint="先判断问题出在哪一段，再决定补什么。" aria-labelledby="practice-question-2">
+    <h2 class="question" id="practice-question-2"><span class="q-number">02</span> <span data-role="title">隔天回忆失败了，下一步怎么做更能帮你复习？</span></h2>
+    <div class="options">
+      <button class="opt" type="button" aria-pressed="false" data-option="A" data-ok="1">A. 找出卡住的地方，补看对应部分，再安排一次回忆</button>
+      <button class="opt" type="button" aria-pressed="false" data-option="B" data-ok="0">B. 把整章从头抄一遍，下次仍用同样的方法</button>
+      <button class="opt" type="button" aria-pressed="false" data-option="C" data-ok="0">C. 只记自己答错了，继续做后面的内容</button>
+    </div>
+    <div class="reason-panel" hidden>
+      <label>
+        <span data-role="reason-label">选择理由（选填）</span>
+        <textarea data-role="reason" rows="2" placeholder="写一句选择依据"></textarea>
+      </label>
+      <p class="feedback" data-role="verdict" role="status"></p>
+    </div>
+  </section>
+  <section class="task-question" data-question="3" data-wrong-hint="想一想，怎样区分记住答案和理解解法？" aria-labelledby="practice-question-3">
+    <h2 class="question" id="practice-question-3"><span class="q-number">03</span> <span data-role="title">记住了原题的答案，怎样进一步检验自己会用？</span></h2>
+    <div class="options">
+      <button class="opt" type="button" aria-pressed="false" data-option="A" data-ok="0">A. 再读一次原题解析</button>
+      <button class="opt" type="button" aria-pressed="false" data-option="B" data-ok="0">B. 看着笔记复述原来的答案</button>
+      <button class="opt" type="button" aria-pressed="false" data-option="C" data-ok="1">C. 独立做一道改了关键条件的新题，并解释做法</button>
+    </div>
+    <div class="reason-panel" hidden>
+      <label>
+        <span data-role="reason-label">选择理由（选填）</span>
+        <textarea data-role="reason" rows="2" placeholder="写一句选择依据"></textarea>
+      </label>
+      <p class="feedback" data-role="verdict" role="status"></p>
+    </div>
+  </section>
+  <div class="actions">
+    <p class="progress" data-card-part="progress" aria-live="polite">已答 0 / 3，可留空</p>
+    <button type="button" data-card-part="confirm" disabled>提交本组答案</button>
+  </div>
+  <p class="hint" data-card-part="hint" role="status"></p>
+  <details class="question-note">
+    <summary>题目留言</summary>
+    <label>
+      <span>选择留言对象</span>
+      <select data-card-part="note-target">
+        <option value="all">整组题目</option>
+        <option value="1">第 1 题</option>
+        <option value="2">第 2 题</option>
+        <option value="3">第 3 题</option>
+      </select>
+    </label>
+    <label>
+      <span>写下疑问或你认为需要澄清的条件</span>
+      <textarea data-card-part="note" rows="2" placeholder="例如，这个条件会影响答案吗？"></textarea>
+    </label>
+    <div class="note-actions">
+      <button type="button" data-card-part="send-note" disabled>单独发送留言</button>
+      <span>留言可随作答提交，也可单独发送</span>
+    </div>
+    <p class="hint" data-card-part="note-status" role="status"></p>
+  </details>
+  <div class="reserved">
+    <p>调整难度</p>
+    <button type="button" class="reserved-btn" data-instruction="请降低难度，先补必要基础，再出一题检查。">难度太高，需要大幅降低难度</button>
+    <button type="button" class="reserved-btn" data-instruction="请提高难度，用一道变式题检验迁移。">难度太低，可以快速提升难度</button>
+  </div>
+</main>
+<script>
+(function () {
+  const root = document.getElementById('learning-card-choice-set');
+  if (!root) return;
+  const part = (name) => root.querySelector('[data-card-part="' + name + '"]');
+  const title = part('title');
+  const fallback = part('text-fallback');
+  const progress = part('progress');
+  const confirm = part('confirm');
+  const hint = part('hint');
+  const note = part('note');
+  const noteTarget = part('note-target');
+  const noteSend = part('send-note');
+  const noteStatus = part('note-status');
+  const reserved = root.querySelectorAll('.reserved-btn');
+  const questions = Array.from(root.querySelectorAll('[data-question]'), (section) => ({
+    number: section.dataset.question,
+    wrongHint: section.dataset.wrongHint,
+    title: section.querySelector('[data-role="title"]'),
+    options: Array.from(section.querySelectorAll('.opt')),
+    reasonPanel: section.querySelector('.reason-panel'),
+    reason: section.querySelector('[data-role="reason"]'),
+    reasonLabel: section.querySelector('[data-role="reason-label"]'),
+    verdict: section.querySelector('[data-role="verdict"]'),
+    selected: null,
+    drafts: new Map()
+  }));
+
+  if ([title, fallback, progress, confirm, hint, note, noteTarget, noteSend, noteStatus].some((element) => !element)
+    || !questions.length || reserved.length !== 2 || questions.some((question) =>
+      !question.title || !question.options.length || !question.reasonPanel || !question.reason ||
+      !question.reasonLabel || !question.verdict)) return;
+
+  const group = title.textContent.trim();
+  let pending = null;
+  const sentPrompts = new Set();
+  function deliver(prompt, messageTitle, status = hint) {
+    if (pending) {
+      if (pending !== status) status.textContent = '上一条消息正在处理，请稍后再试。';
+      return;
+    }
+    if (sentPrompts.has(prompt)) {
+      status.textContent = '这条内容已提交给宿主。编辑后可再次提交。';
+      return;
+    }
+
+    pending = status;
+    status.textContent = '正在准备提交…';
+    status.style.userSelect = '';
+    status.style.whiteSpace = '';
+
+    function showInline() {
+      pending = null;
+      status.textContent = '请选中并复制以下文字，再粘贴到聊天中。\n\n' + prompt;
+      status.style.userSelect = 'all';
+      status.style.whiteSpace = 'pre-wrap';
+    }
+
+    function copied() {
+      pending = null;
+      status.textContent = '已复制，请到聊天中粘贴。';
+    }
+
+    function copyPrompt() {
+      try {
+        const clipboard = typeof navigator !== 'undefined' && navigator.clipboard;
+        if (clipboard && typeof clipboard.writeText === 'function') {
+          const write = clipboard.writeText(prompt);
+          if (write && typeof write.then === 'function') {
+            write.then(copied, showInline);
+            return;
+          }
+        }
+      } catch (e) { /* The clipboard can be blocked by the host. */ }
+      showInline();
+    }
+
+    function sent(result) {
+      if (result === false || (result && result.success === false)) { copyPrompt(); return; }
+      sentPrompts.add(prompt);
+      pending = null;
+      status.textContent = '已向宿主发起发送，请以聊天中出现的消息为准。';
+    }
+
+    try {
+      const host = window.openai;
+      let result;
+      if (host && typeof host.sendFollowUpMessage === 'function') {
+        result = host.sendFollowUpMessage({ prompt, title: messageTitle });
+      } else if (typeof sendPrompt === 'function') {
+        result = sendPrompt(prompt);
+      } else {
+        copyPrompt();
+        return;
+      }
+      if (result && typeof result.then === 'function') result.then(sent, copyPrompt);
+      else sent(result);
+    } catch (error) {
+      copyPrompt();
+    }
+  }
+
+  function updateProgress() {
+    const answered = questions.filter((question) => question.selected).length;
+    progress.textContent = '已答 ' + answered + ' / ' + questions.length + (answered < questions.length ? '，可留空' : '');
+    confirm.disabled = answered === 0;
+  }
+
+  questions.forEach(function (question) {
+    question.options.forEach(function (option) {
+      option.addEventListener('click', function () {
+        if (question.selected) question.drafts.set(question.selected, question.reason.value);
+        question.selected = option;
+        question.options.forEach(function (item) {
+          item.classList.toggle('selected', item === option);
+          item.setAttribute('aria-pressed', String(item === option));
+        });
+        question.reason.value = question.drafts.get(option) || '';
+        question.reasonLabel.textContent = '选项 ' + option.dataset.option + ' 的理由（选填）';
+        question.reasonPanel.hidden = false;
+        const correct = option.dataset.ok === '1';
+        question.verdict.dataset.verdict = correct ? 'ok' : 'no';
+        question.verdict.textContent = correct ? '本地检查通过。' :
+          ['本地检查发现不一致。', question.wrongHint].filter(Boolean).join(' ');
+        if (pending !== hint) hint.textContent = '';
+        updateProgress();
+      });
+    });
+  });
+
+  function stem(question) {
+    return '第 ' + question.number + ' 题：' + question.title.textContent.trim();
+  }
+
+  function readNote() {
+    const text = note.value.trim();
+    if (!text) return null;
+    const question = questions.find((item) => item.number === noteTarget.value);
+    const context = question ? stem(question) : '整组题目：' + group;
+    return { text, context, question };
+  }
+
+  confirm.addEventListener('click', function () {
+    if (confirm.disabled) return;
+    const answers = questions.map(function (question) {
+      if (!question.selected) return stem(question) + '\n我的作答：未答';
+      return stem(question) + '\n我的作答：' + question.selected.textContent.trim() +
+        '\n本地检查：' + (question.selected.dataset.ok === '1' ? '通过' : '未通过') +
+        '\n我的理由：' + (question.reason.value.trim() || '未填写');
+    });
+    const comment = readNote();
+    const attachment = comment ? '\n\n题目留言\n' + comment.context + '\n疑问：' + comment.text : '';
+    const instruction = comment ? '请先回应题目留言，再根据澄清后的条件核对作答。' : '请逐题核对。';
+    deliver('题组作答：' + group + '\n\n' + answers.join('\n\n') + attachment +
+      '\n\n' + instruction + '请评价已填写的理由，并把未答题标记为未作答。', '提交题组作答');
+  });
+
+  note.addEventListener('input', function () {
+    noteSend.disabled = !note.value.trim();
+    if (pending !== noteStatus) noteStatus.textContent = '';
+  });
+  noteTarget.addEventListener('change', function () {
+    if (pending !== noteStatus) noteStatus.textContent = '';
+  });
+  noteSend.addEventListener('click', function () {
+    const comment = readNote();
+    if (!comment) return;
+    const context = comment.question ? comment.context : comment.context + '\n' + questions.map(stem).join('\n');
+    deliver('题目留言（单独发送）\n' + context + '\n疑问：' + comment.text +
+      '\n请先回应疑问并核对题目表述或条件。此留言不算作答，请先不要透露答案。', '发送题目留言', noteStatus);
+  });
+
+  reserved.forEach(function (button) {
+    button.addEventListener('click', function () {
+      const label = button.textContent.trim();
+      deliver(label + '\n当前题组：' + group + '\n' + questions.map(stem).join('\n') +
+        '\n本次只请求调整难度，无需批改作答。\n' + button.dataset.instruction, label);
+    });
+  });
+  fallback.hidden = true;
+})();
+</script>
+</body>
+</html>

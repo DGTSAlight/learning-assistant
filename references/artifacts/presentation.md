@@ -13,9 +13,10 @@ rule 1 — whatever the host happens to offer. If no, any of the three is accept
    `answer-me-with-html` skill. Do not wait for the user to ask for a diagram, and do not
    require a long answer as a precondition. Its CLI is a bundled script inside that skill's
    directory, not a guaranteed global `am` command; use the actual script path, and verify the
-   tool exists before claiming a page was generated.
-2. **Interactive content** — when the user needs to click, choose, switch, or adjust, first
-   try an inline chat card rather than describing "you could try this".
+   tool exists before claiming a page was generated. Follow the resolved explainer preference.
+   If the helper is off or unavailable, write standalone HTML directly when the host can do so.
+2. **Interactive content** — use an inline chat card when the host runs its scripts. If the
+   capability is unknown, keep a usable text answer path in the same response.
 3. **Fallback** — plain Markdown, fenced code, lists, tables, and LaTeX. Never force a
    visual when the environment does not support it, and never drop content because of it.
 
@@ -68,8 +69,8 @@ topics.
 
 Do not require three separate concepts, a long answer, or an explicit request as a gate. The
 only reasons to stay in prose are: one isolated fact with no relation, a pure confirmation, or
-a renderer that is unavailable. If the host has the `answer-me-with-html` skill configured as
-always-on, follow that setting.
+a renderer or file-writing capability that is unavailable. Use a host-configured helper when
+the resolved preference allows it.
 
 ### Case splits need a page, not a paragraph
 
@@ -156,14 +157,15 @@ body and the tables is not. This is a draft-writing error, not a renderer bug.
   script needs its own container, pass the id in as a constant instead of discovering it.
 - **Do not build the card's script around a single top-level statement.** Wrap the whole script in
   an IIFE and bind each control in its own loop, so one missing element cannot kill the rest.
-- Local judgements (right/wrong, toggles, small calculations) happen inside the card; do not
-  send a chat message just to evaluate a click.
-- **A card is a message fragment, never a file.** Do not write the card to disk and do not hand it
-  over as an artefact. A file-based card renders, but `sendPrompt` does not exist inside it, so
-  every confirm degrades to "copy this prompt and paste it yourself" — exactly the friction the
-  card was supposed to remove. The user experiences this as having to copy everything by hand.
-  If the host cannot render an inline fragment, say so before showing anything and fall back to a
-  numbered text set; do not silently ship a file.
+- Render question and choice text in static markup. Keep the reply instructions visible until
+  binding succeeds. Sanitising hosts can strip scripts while retaining the card markup, even if
+  the browser itself supports JavaScript.
+- When a card cannot render or its controls stay inert, present the same task in the message as
+  one numbered text set. Ask for the option or answer and a short reason. Include both difficulty
+  commands and let the learner attach a comment by question number or for the whole set. Use
+  inline fragments by default, and offer a file-based practice page when requested.
+- Judge answers locally whenever the question supports it. Use one consolidated message after
+  confirmation. Use a different wrapper ID for each card in the same reply.
 - The worked examples are standalone HTML documents. An inline card is a fragment: strip the
   document shell and keep only the card markup, its styles, and its script.
 
@@ -180,8 +182,8 @@ to judge the learner's reasoning, not only the selected option.
    the sent prompt can quote it.
 2. **Free-text reasoning field** — present on **every** question card, including choice cards,
    so a short explanation can be requested at any time. It is optional by default; the task text
-   may make it required. A choice question must never be answer-only: a correct option without a
-   reason may be a lucky guess.
+   may make it required. In a choice set, reveal the field only after the learner selects an option.
+   Keep a separate draft for each option while the card is open.
 3. **Local verdict, then one confirm gate** — clicking an answer control, or the local check,
    shows correct/incorrect immediately inside the card and sends nothing. A wrong verdict gives
    a direction hint, not the full solution. One explicit confirm control then sends a **single**
@@ -192,21 +194,22 @@ to judge the learner's reasoning, not only the selected option.
    prompt says the verdict is unavailable, and confirm is enabled once at least one answer is
    written.
 4. **Two reserved difficulty options** — added to every question card, visually separate from
-   the answer controls, never judged right or wrong, never counted as an answer. They are the
-   only exception to the confirm gate: clicking one sends immediately.
+   the answer controls. They never affect the grade or answer count. Clicking one sends the
+   difficulty request immediately, without submitting answers.
 
-The reserved options are a fixed contract with these exact labels. An English gloss follows the
-Chinese text in the button so the card stays usable across languages.
+Use labels in the learner's language. Keep the exact Chinese labels below for Chinese cards;
+in English use "Make it much easier" and "Make it much harder". Both translations keep the
+same action and remain usable as text commands.
 
 | Reserved label | What the sent prompt asks for |
 | --- | --- |
 | `难度太高，需要大幅降低难度` | Replace the current question with a much easier one on the same knowledge point; supply the missing prerequisite first, then re-check. Do not just reveal the answer. |
 | `难度太低，可以快速提升难度` | Skip the current difficulty tier and give a clearly harder question or a transfer variant on the same knowledge point, then re-check. |
 
-Both prompts must be complete and standalone: restate the exact label, name the current
+Both prompts must be complete and standalone: restate the displayed label, name the current
 question, and state that the question was not answered. The assistant responds by re-setting the
-difficulty, not by grading an answer. All other card text follows the user's language; only
-these two labels are fixed.
+difficulty, not by grading an answer. Localize the example's visible text, status and reply
+instructions before sending a card in a different language.
 
 ### Question sets and multiple blanks
 
@@ -217,7 +220,8 @@ because a worked example happens to show a single question. Choose one of these 
 
 | Situation | Card shape |
 | --- | --- |
-| Questions should be answered together and graded together (diagnostic, "answer all, then I will give feedback") | One **question-set card**: one field per question or sub-question, one confirm, one consolidated prompt |
+| Related single-choice questions should be graded together | Use the narrow **choice-set card** in `assets/inline-card-choice-set.html`: local verdict and optional reason per question, one consolidated submission |
+| Open responses should be graded together | Use the open-response **question-set card**: one field per question or sub-question, one confirm, one consolidated prompt |
 | Questions are independent and should be graded one at a time | Several single-question cards, one per question, each with its own confirm |
 | One question has several blanks | One **multi-blank card**: one input per blank, one local check, one confirm |
 
@@ -228,6 +232,11 @@ Rules for question-set cards:
   skipped point; never fill it in for the user.
 - Keep the single confirm gate and the two reserved difficulty options. Local interactions
   such as revealing a direction hint stay inside the card and send nothing.
+- In a choice set, include the selected answer, local verdict, and current reason for each
+  answered question. Offer a separate disclosure for question comments with a whole-set or
+  per-question target. Confirming answers includes the current comment and target in the same
+  message, even if the disclosure is closed. The separate send button submits the comment and
+  its question context without changing answer state or requesting grading.
 - **Open answers have no local verdict.** Do not fabricate correct/incorrect for free text.
   State that the verdict is unavailable and ask the assistant to grade each answer separately,
   name the layer where the reasoning broke, and set the next difficulty.
@@ -240,9 +249,14 @@ When message return is supported, a button may carry a preset prompt. Requiremen
 
 - The button label must match what is actually sent; a decorative arrow is not part of the label.
 - The prompt must be complete and standalone: it carries the question text, not "this question".
-- The confirm gate sends one consolidated message per question; never one message per click.
-- If message return is unavailable, degrade to copying the assembled prompt to the clipboard
-  and tell the user. If that also fails, show the prompt inside the card so it can be pasted.
+- Lock the action while it is pending and suppress repeat sends of successful submissions of the
+  same answer. Editing the response allows a new confirmation.
+- In the choice-set example, use the available Codex follow-up bridge
+  (`window.openai.sendFollowUpMessage({ prompt, title })`) or the host's `sendPrompt(prompt)`
+  bridge. Detect support at runtime and report that submission was requested when a bridge
+  accepts the call. The actual chat message confirms delivery.
+- A missing bridge, synchronous exception, explicit rejection, or rejected promise falls back to
+  the clipboard. If copying fails, show a selectable prompt. Report which action actually worked.
 - Worked card examples are listed in the skill index; they are resources, not rules to
   inline here.
 
@@ -259,7 +273,7 @@ repeatedly opened, produce a note or a standalone page instead.
 | No page renderer | Markdown / code fences / tables / LaTeX; still split cases into a Markdown table or numbered branches, not a dense paragraph |
 | No inline cards | Text choices, a written one-line reason, the two difficulty commands as copyable text, and a numbered question set when several questions are asked |
 | No theme variables | Neutral solid colours |
-| No message-return API | Copy prompt to clipboard |
+| No usable message-return API | Copy the assembled prompt or show selectable text |
 | No source-fetch tool | Say what the explanation is based on |
 
 Never claim a tool, page, file, or command was used unless it actually was.

@@ -113,6 +113,9 @@ that must never be skipped. Two blocks go **above** the goal:
   already exist, and ask before rewriting anything. Never migrate silently.
 - **环境** records what was found or decided, so the skill stops asking. `工具提议：关闭` means the
   user does not want the three tool questions at all.
+- For a tool entry, distinguish an explicit project decision from an observation about the
+  environment or a user-level default. Keep a resolved global default out of the project
+  override unless the learner explicitly wants this project to keep it.
 - A project older than this block has no `技能版本` line: treat the version as unknown, run the
   checks once, and write the block.
 
@@ -151,8 +154,8 @@ recording.
 
 ## The review page
 
-A page exists so the user can re-learn a point **without starting a session**. It is opened
-from the folder, works offline, and remembers what was already mastered.
+A page lets the user review a point offline. It remembers practice and errors for that page.
+Use independent answers in the learning session as evidence of knowledge mastery.
 
 ### What a page must contain
 
@@ -165,7 +168,10 @@ from the folder, works offline, and remembers what was already mastered.
 | Links | yes | sibling pages, explainer pages, and the `N` note file |
 | Next action | yes | what to do per score band, written before the user asks |
 
-Keep that order. A page with a quiz and no recap is a test, not a review page.
+Keep that reading order. Use the two-column arrangement in `assets/review-page-example.html`:
+recap, relation map, and links on the left, quiz and history on the right. At narrow widths and
+in print, use one column. Keep the header links to the sections and open the history disclosure
+when its shortcut is selected.
 
 ### Interaction rules
 
@@ -173,14 +179,20 @@ Keep that order. A page with a quiz and no recap is a test, not a review page.
   sends nothing. The page never calls the network.
 - A wrong answer reveals the "why" immediately; a correct one leaves it collapsed so the
   reason can still be checked.
-- Two consecutive correct answers retire a question from the wrong-question pool; one wrong
-  answer resets its streak. "Only the wrong ones" filters to the live pool.
+- Two correct answers in separate attempts retire a question from the active wrong-question pool.
+  Start a new attempt explicitly after feedback. A wrong answer resets the streak. The history
+  still includes retired errors, and opening a fresh attempt preserves it.
 - Every question is single choice. Multi-select makes re-checking slow and the verdict fuzzy;
   one choice plus a "why" line tests the mechanism, which is the point.
 - The explanation must name **the error the user actually made**, not the textbook fact. A
   "why" that reads like a definition means the note was copied instead of the mistake.
-- Progress persists in `localStorage` under `review:<CODE>-<NN>`, wrapped in `try/catch`.
-  When storage is unavailable, say so in the page and keep working — never block on it.
+- Use the example's persistence code as part of the page. Save after changes and restore the
+  answers, wrong-question pool, and historical errors on load. Report actual storage failures,
+  including later failed writes. Offer a plain JSON backup and restore for restricted previews,
+  clearing browser storage, or moving to a new path or browser profile.
+- Scope storage to a stable workspace and page key. Use stable, unique question IDs and keep
+  existing identities on an in-place refresh. Accept a backup only for the same page and compatible
+  questions. Keep cumulative history across retries and require explicit consent for clearing it.
 - A button that needs the assistant assembles a **complete** prompt and copies it. Label it
   `复制…`, not `发送…`: a local page cannot send, and a label that lies is worse than no
   button. Fall back to showing the prompt in a `<textarea>` when the clipboard is blocked.
@@ -202,9 +214,9 @@ Keep that order. A page with a quiz and no recap is a test, not a review page.
 
 ### Building one
 
-1. Copy the worked example listed in the skill index. Keep its styles and script; replace the
-   content. Set `data-key`, `data-code`, and `data-title` on `<main>` — the script reads the
-   page's identity from there, so no JavaScript needs editing.
+1. Copy the worked example from the skill index and retain its styles, controls, and script.
+   Set `data-key`, `data-code`, and `data-title` on `<main>`. Use a stable key unique to this
+   workspace and page, and a stable `data-q` for each question. The script reads the markup.
 2. Fill the header from the note's front matter: same title, same status, same dates.
 3. Write the recap from the note's conclusion and why fields — same mechanism, more prose, no
    new claims.
@@ -224,7 +236,9 @@ Keep that order. A page with a quiz and no recap is a test, not a review page.
   follow, never a `<script src>`, `<link href>`, or `url(...)`.
 - Check every relative `href` against the real folder. A page linking to a sibling that does
   not exist is worse than one with no map.
-- Reload: mastered questions stay mastered, and nothing throws when storage is blocked.
+- Close and reopen in the same browser profile. Check that answers, the active wrong pool, and
+  historical errors return. Simulate a failed write, save a backup, and restore it in the same page.
+  Run these checks even if the page was built with a separate generator or a custom layout.
 - Look at it in both themes. Unreadable dark mode counts as broken.
 
 ## Where a page is written, and when
@@ -249,7 +263,10 @@ so the user knows where it went.
 
 ## Offering and setting up Obsidian
 
-Obsidian is **off by default**. Ask about it at exactly two moments:
+Use the resolved Obsidian preference and the current project state. An explicit `off` means
+use plain Markdown without prompting about Obsidian. With `on`, check for an existing vault
+and ask for its location if needed. With no decision or an `ask` preference, offer it once
+at one of these moments:
 
 1. When a learning task starts, alongside setting the goal.
 2. When a stage ends and notes are about to be written.
@@ -307,8 +324,8 @@ Never make the network depend on a specific app.
   the real error in the "why".
 - Do not build a page per point on day one. Build one when a stage ends, when a point is
   `shaky` or `failed`, or when the user asks.
-- Edit a page in place instead of regenerating it: question ids (`data-q`) key the stored
-  progress, so keep existing ids stable when adding questions.
+- Keep page keys and question IDs (`data-q`) stable when adding questions. Reuse IDs only for
+  equivalent tasks; assign a new ID when a question or its scoring changes.
 - Notes and pages are **user data**. They live in the user's own project or vault directory,
   never inside the skill directory. The skill stays stateless.
 

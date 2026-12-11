@@ -1,13 +1,16 @@
 ---
 name: learning-assistant
-description: Use this skill for task-driven learning guidance: diagnose shallow knowledge, set one verifiable goal at the wanted depth, fill only the gaps that goal needs, verify through tasks and questions, and leave short linked notes. Use it when the learner wants to be taught, quizzed, drilled, or crammed for an exam, asks to review a whole subject, says they never really understood something, asks to walk through code line by line, wants a learning goal set, or explicitly asks this skill to explain one concept. Triggers include teach me, quiz me, cram for the exam, review my course, walk me through this code, 教我, 考考我, 期末速成, 全面复习, 系统复习, 串一遍, 这块我没真懂, 逐行讲讲, 我想学 X. Do not use it for one-off questions (what is X, explain X) without such a request, for code or pull-request review, for pure task execution (fix a bug, run tests, generate a file, look up an API) without learning intent, or when the user asks for the answer only. Domain references: code, math, power electronics, sensors; others use the general layer.
-agent_created: true
+description: "Use this skill for task-driven learning guidance: diagnose shallow knowledge, set one verifiable goal at the wanted depth, fill only the gaps that goal needs, verify through tasks and questions, and leave short linked notes. Use it when the learner wants to be taught, quizzed, drilled, or crammed for an exam, asks to review or work through a whole subject, says they never really understood something, asks to walk through code line by line, wants a learning goal set, or explicitly asks this skill to explain one concept. Recognize learning intent in any language. Do not use it for one-off questions (what is X, explain X) without such a request, for code or pull-request review, for pure task execution (fix a bug, run tests, generate a file, look up an API) without learning intent, or when the user asks for the answer only. Domain references: code, math, power electronics, sensors; others use the general layer."
 metadata:
-  version: "0.2.6"
+  version: "0.2.8"
+  agent_created: "true"
   scope: general-learning
 ---
 
 # Learning assistant
+
+Use the learner's requested language for replies, questions, and generated card text. When the
+learner has not specified a language, use the language of their request.
 
 ## Purpose and boundary
 
@@ -55,14 +58,16 @@ result will not survive the session.
 The loop repeats per knowledge point. Rules for each step live in `references/general-learning.md`.
 An explicit one-off explanation request uses the short version described in the guard below.
 
-Two shapes are defaults once a session is running, not options to be weighed:
+Two shapes are defaults once a session is running:
 
-- **A question to the learner is a card.** One question or five, it arrives as a card: answer
-  controls, a reason box, a local verdict, one confirm. A numbered list of questions in prose is
-  the failure mode, and it appears exactly when the card feels like overhead. It is not overhead —
-  it is the only form the user can answer without retyping the question. The card goes **into the
-  reply as a fragment**; written to a file it becomes an artefact, loses the message-return API, and
-  every answer has to be copied by hand.
+- **A question to the learner is one task.** Use an inline card when the host can run its script.
+  For related single-choice questions, use `assets/inline-card-choice-set.html` as the starting
+  point: reveal an optional reason after each choice and let a question comment travel with
+  the answers or be sent on its own.
+  Keep the question and answer options in static markup and include a reply-in-chat fallback.
+  If the card is absent or inert, deliver the same questions as one numbered set in the reply.
+  Keep the reason and difficulty controls available as text. Leave file-based practice for
+  reviews or when the learner explicitly asks to open the card separately.
 - **An explanation that needs a picture is a page** — unless the user declined pages at the
   opening. The reply keeps the conclusion; the figure and the prose that reads it go into one page.
   Handing over a bare image file does not work: you do not choose where it lands — the host does,
@@ -70,9 +75,11 @@ Two shapes are defaults once a session is running, not options to be weighed:
 
 ## Session start: version and environment
 
-This skill is stateless; the notes root is its memory. Read the **top** of `<notes root>/INDEX.md`
-before anything else — the `技能版本` line and the `环境` block sit there, ahead of the goal,
-precisely so they are not skipped.
+Read the **top** of `<notes root>/INDEX.md` first when it exists. The project version and
+environment block sit ahead of the goal. User preferences can supply defaults for tools
+across projects. Read `references/setup-preferences.md` for installation or preference
+changes, and before choosing an explainer, Python interpreter, or notes tool whose preference
+is not already settled by this session or project.
 
 **Version check.** Compare the recorded version with `metadata.version` above.
 
@@ -88,22 +95,19 @@ the three waveforms in R02/R03 were hand-drawn — replace them?* Never rewrite 
 notes, or figures for a version bump without asking. A silent migration is worse than a project
 that is one version behind.
 
-**Environment check.** Three capabilities decide how pages, figures, and notes get produced. Check
-the capability, not the intention:
+**Environment check.** Resolve preferences in this order: current request, explicit project
+setting, user JSON, then existing detection and fallbacks. Check capabilities before use:
 
 | Need | Check | If missing |
 | --- | --- | --- |
-| an explainer page | is `answer-me-with-html` available? | ask once whether to install it |
-| a plotted figure | the recorded interpreter; otherwise probe | ask once: SVG sketch, or install matplotlib |
-| notes with links | does `<notes root>/.obsidian/` exist? | ask once whether to use Obsidian |
+| an explainer page | if enabled or undecided, is `answer-me-with-html` available? | offer installation once if tool offers are enabled, and use standalone HTML directly when supported |
+| a plotted figure | validate the resolved interpreter; otherwise probe | ask once: SVG sketch, or install matplotlib |
+| notes with links | if enabled or undecided, does `<notes root>/.obsidian/` exist? | offer Obsidian once if tool offers are enabled, and use Markdown otherwise |
 
-Write the answer into the `环境` block and do not ask again — that block is the memory this skill
-does not have. `- 工具提议：关闭` silences all three for good.
-
-Capability first, question second. If the tool is already there, use it and record `可用`. Asking
-someone to install what they already have is worse than never asking at all. And because the check
-runs before every page, figure, and note — not once at the start — a session that begins after an
-upgrade still hits it.
+Use the project environment block to record tool availability and explicit project decisions.
+Keep probe results and user defaults distinguishable from project overrides. The existing
+`工具提议：关闭` setting continues to suppress tool offers in that project. Save to the user
+JSON only when explicitly authorized to remember a setting across projects.
 
 ## Opening the session
 
@@ -169,6 +173,7 @@ in `references/gates.md`. A missing gate mechanism never interrupts the session.
 | File | Read when |
 | --- | --- |
 | `references/general-learning.md` | Always, once the skill activates |
+| `references/setup-preferences.md` | Installing, configuring user defaults, or resolving a tool choice without a session or project setting |
 | `references/domains/code-learning.md` | Only when the selection table above says so |
 | `references/domains/mathematics.md` | Only when the selection table above says so |
 | `references/domains/power-electronics.md` | Only when the selection table above says so |
@@ -183,7 +188,8 @@ in `references/gates.md`. A missing gate mechanism never interrupts the session.
 | `assets/inline-card-fill-blank.html` | Need a fill-in-the-blank card example |
 | `assets/inline-card-multi-select.html` | Need a multiple-select card example |
 | `assets/inline-card-multi-blank.html` | Need a several-blanks-in-one-question card example |
-| `assets/inline-card-question-set.html` | Need a multi-question diagnostic card example |
+| `assets/inline-card-question-set.html` | Need a multi-question diagnostic card for open responses |
+| `assets/inline-card-choice-set.html` | Need a narrow multi-question card for related single-choice questions, reasons, and question comments |
 | `assets/figure-waveform-example.svg` | Need a worked example of a labelled waveform figure |
 | `assets/review-page-example.html` | Need the user-facing review page: recap, wrong-question redo, relation map, links |
 | `scripts/draw-waveform-example.py` | Need a runnable, dependency-free script that emits a waveform SVG |
@@ -204,14 +210,15 @@ Missing capabilities reduce presentation richness, never content or honesty:
   install it.
 - No image embedding → produce the file anyway and give its path. A table of attributes is
   never a substitute for a required circuit diagram or waveform.
-- No inline-card support → describe the choice in text, still ask for a one-line reason, and
-  offer the two reserved difficulty commands as plain text. Keep a multi-question diagnostic
-  as one numbered set with one "answer all at once" instruction.
+- No verified inline execution → keep a usable Markdown response path. If the host cannot run
+  the card, present the question, choices or blanks, one-line reason, and both difficulty commands
+  as one numbered set. Invite the learner to include a question comment with its question number.
+  If a working card cannot return a message, use its copy or select-text path.
 - No retrieval tool → say what the explanation is based on; never invent sources.
 - No execution environment → mark conclusions as static analysis, not verified.
 - No note-taking tool → plain Markdown files with `[[wikilinks]]` still work.
-- Browser blocks local storage → the review page keeps working for the current visit; say the
-  progress will not be saved instead of hiding the fact.
+- Browser blocks local storage or a write fails → keep the current visit working, show the save
+  status and offer the review page's local progress backup and restore controls.
 
 Never claim a tool, page, file, or command was used unless it actually was.
 

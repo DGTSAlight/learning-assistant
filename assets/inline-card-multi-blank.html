@@ -36,31 +36,40 @@
 </style>
 </head>
 <body>
-<div class="card">
+<div class="card" id="learning-card-multi-blank">
   <p class="eyebrow">Check &middot; derivatives</p>
-  <p class="question" id="q">For f(x) = x^3 - 3x, fill in all three blanks: f'(x) = ____ ; f'(0) = ____ ; f''(0) = ____</p>
+  <p class="question" data-card-part="q">For f(x) = x^3 - 3x, fill in all three blanks: f'(x) = ____ ; f'(0) = ____ ; f''(0) = ____</p>
+  <p class="hint" data-card-part="text-fallback">If the card controls do not respond, reply in chat with your answer and a short reason. For a different difficulty, reply with “难度太高，需要大幅降低难度” or “难度太低，可以快速提升难度”.</p>
 
   <div class="blank-row">
-    <label for="b1">Blank 1 - f'(x)</label>
-    <input type="text" id="b1" class="blank" placeholder="The derivative function">
+    <label>
+      <span>Blank 1 - f'(x)</span>
+      <input type="text" data-card-part="b1" class="blank" placeholder="The derivative function">
+    </label>
   </div>
   <div class="blank-row">
-    <label for="b2">Blank 2 - f'(0)</label>
-    <input type="text" id="b2" class="blank" placeholder="Value at x = 0">
+    <label>
+      <span>Blank 2 - f'(0)</span>
+      <input type="text" data-card-part="b2" class="blank" placeholder="Value at x = 0">
+    </label>
   </div>
   <div class="blank-row">
-    <label for="b3">Blank 3 - f''(0)</label>
-    <input type="text" id="b3" class="blank" placeholder="Second derivative at x = 0">
+    <label>
+      <span>Blank 3 - f''(0)</span>
+      <input type="text" data-card-part="b3" class="blank" placeholder="Second derivative at x = 0">
+    </label>
   </div>
 
   <div class="actions">
-    <button type="button" id="check" style="text-align:center;">Check locally</button>
+    <button type="button" data-card-part="check" style="text-align:center;">Check locally</button>
   </div>
-  <p class="feedback" id="fb"></p>
-  <label for="reason">How did you get them? (optional but useful)</label>
-  <textarea id="reason" placeholder="Show the differentiation steps."></textarea>
+  <p class="feedback" data-card-part="fb"></p>
+  <label>
+    <span>How did you get them? (optional but useful)</span>
+    <textarea data-card-part="reason" placeholder="Show the differentiation steps."></textarea>
+  </label>
   <div class="actions">
-    <button type="button" id="confirm" disabled>Confirm and send to assistant &#8599;</button>
+    <button type="button" data-card-part="confirm" disabled>Confirm and send to assistant &#8599;</button>
   </div>
   <div class="reserved">
     <p>Reserved options &mdash; not answers. They send immediately and are never judged right or wrong.</p>
@@ -71,21 +80,30 @@
             data-label="难度太低，可以快速提升难度 (Too easy - raise the difficulty quickly)"
             data-instruction="I do not need a check at this level. Skip the current difficulty tier and give a clearly harder question or a transfer variant on the same knowledge point, then re-check me.">难度太低，可以快速提升难度 (Too easy - raise the difficulty quickly)</button>
   </div>
-  <p class="hint" id="hint"></p>
+  <p class="hint" data-card-part="hint" role="status"></p>
 </div>
 <script>
-// Controls are found by id or class on purpose. Never use document.currentScript here:/n// it returns null in some inline renderers, the first line throws, and every button
-// below it ends up unbound - the card renders fine and nothing is clickable.
 (function () {
-  var question = document.getElementById('q').textContent.trim();
-  var blanks = [document.getElementById('b1'),
-                document.getElementById('b2'),
-                document.getElementById('b3')];
-  var checkBtn = document.getElementById('check');
-  var confirmBtn = document.getElementById('confirm');
-  var fb = document.getElementById('fb');
-  var hint = document.getElementById('hint');
-  var reason = document.getElementById('reason');
+  // Set a unique wrapper ID for each rendered card, in the markup and here.
+  // Some inline renderers do not expose document.currentScript.
+  var root = document.getElementById('learning-card-multi-blank');
+  if (!root) { return; }
+
+  function part(name) {
+    return root.querySelector('[data-card-part="' + name + '"]');
+  }
+
+  var fallback = part('text-fallback');
+  var reserved = root.querySelectorAll('.reserved-btn');
+  var questionEl = part('q');
+  var blanks = [part('b1'),
+                part('b2'),
+                part('b3')];
+  var checkBtn = part('check');
+  var confirmBtn = part('confirm');
+  var fb = part('fb');
+  var hint = part('hint');
+  var reason = part('reason');
   var accepted = [
     ['3x^2-3', '3x^2 - 3', '3*x^2-3'],
     ['-3', '-3.0'],
@@ -95,33 +113,70 @@
 
   function normalize(s) { return s.trim().toLowerCase().replace(/\s+/g, ''); }
 
+  if (!fallback || !questionEl || !fb || !hint || !confirmBtn || !checkBtn || !reason || reserved.length !== 2) { return; }
+  if (blanks.some(function (blank) { return !blank; })) { return; }
+  var question = questionEl.textContent.trim();
+
+  var pending = false;
+  var sentPrompts = [];
+
   function deliver(prompt) {
-    // Three rungs, and every one of them reports what actually happened:
-    // message return, then clipboard, then show the prompt in the card.
-    function showInline(reason) {
-      hint.textContent = reason + ' Select and copy the prompt: ' + prompt;
-      hint.style.userSelect = 'all';
-    }
-    if (typeof sendPrompt === 'function') {
-      try {
-        var sent = sendPrompt(prompt);
-        if (sent && typeof sent.then === 'function') {
-          sent.then(function () { hint.textContent = 'Sent to the assistant.'; },
-                    function () { showInline('Sending failed.'); });
-        } else {
-          hint.textContent = 'Sent to the assistant.';
-        }
-        return;
-      } catch (e) { /* treat a throwing sendPrompt as unavailable */ }
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(prompt).then(
-        function () { hint.textContent = 'Message return is unavailable. Prompt copied to clipboard.'; },
-        function () { showInline('Clipboard blocked.'); }
-      );
+    if (pending) { return; }
+    if (sentPrompts.indexOf(prompt) !== -1) {
+      hint.textContent = 'Already sent. Edit your answer or choose a different action to send something new.';
       return;
     }
-    showInline('Message return is unavailable.');
+
+    pending = true;
+    hint.textContent = 'Preparing your response...';
+    hint.style.userSelect = '';
+    hint.style.whiteSpace = '';
+
+    function showInline() {
+      pending = false;
+      hint.textContent = 'Select and copy the prompt, then paste it into chat to submit:\n\n' + prompt;
+      hint.style.userSelect = 'all';
+      hint.style.whiteSpace = 'pre-wrap';
+    }
+
+    function copied() {
+      pending = false;
+      hint.textContent = 'Prompt copied to clipboard. Paste it into chat to submit.';
+    }
+
+    function copyPrompt() {
+      try {
+        var clipboard = typeof navigator !== 'undefined' && navigator.clipboard;
+        if (clipboard && typeof clipboard.writeText === 'function') {
+          var write = clipboard.writeText(prompt);
+          if (write && typeof write.then === 'function') {
+            write.then(copied, showInline);
+            return;
+          }
+        }
+      } catch (e) { /* The clipboard can be blocked by the host. */ }
+      showInline();
+    }
+
+    function sent(result) {
+      if (result === false) { copyPrompt(); return; }
+      sentPrompts.push(prompt);
+      pending = false;
+      hint.textContent = 'Sent to the assistant.';
+    }
+
+    if (typeof sendPrompt === 'function') {
+      try {
+        var result = sendPrompt(prompt);
+        if (result && typeof result.then === 'function') {
+          result.then(sent, copyPrompt);
+        } else {
+          sent(result);
+        }
+        return;
+      } catch (e) { /* Continue to the clipboard when sending throws. */ }
+    }
+    copyPrompt();
   }
 
   function invalidate() {
@@ -167,11 +222,13 @@
     deliver(prompt);
   });
 
-  document.querySelectorAll('.reserved-btn').forEach(function (b) {
+  reserved.forEach(function (b) {
     b.addEventListener('click', function () {
       deliver(b.dataset.label + '. Current check: ' + question + '. ' + b.dataset.instruction);
     });
   });
+
+  fallback.hidden = true;
 })();
 </script>
 </body>

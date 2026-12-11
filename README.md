@@ -9,9 +9,9 @@ English | [简体中文](README.zh-CN.md)
 
 ## What it does
 
-- **Agrees one checkable goal first.** Not "learn power electronics" but "given a single-phase
-  bridge with an inductive load at α = 30°, say which devices conduct in each interval, sketch
-  u_d and i_d, and compute U_d without notes". Everything after that is measured against it.
+- **Agrees on one goal you can check.** For exam prep, that might be solving a new
+  problem and explaining the key steps without notes. For a practical task, it might
+  be completing the task yourself and explaining a decision you made.
 - **Diagnoses before teaching.** A short set of discriminating questions, delivered as one card,
   to find the part that is shallow or wrong — instead of re-teaching what you already know.
 - **Fills only the gaps that goal needs.** If the broken link is a prerequisite, it goes back and
@@ -68,9 +68,9 @@ Just say what you want to learn and why. The first reply will usually ask for:
 4. whether graphical explanations should go to **standalone HTML pages** (recommended: an image
    dropped into chat is placed by the host, usually away from the text that explains it).
 
-Three further offers arrive when they actually matter, rather than all at once at the start:
-whether to install `answer-me-with-html` (at the first explainer page), whether to use Obsidian
-(at the first note), and whether to fix a **Python interpreter** for plots (at the first figure).
+If setup preferences are still open, the skill can ask about `answer-me-with-html` for explainers,
+Obsidian for notes, or a **Python interpreter** for plots when the tool is relevant. You can also
+save these defaults once during AI-assisted installation.
 
 Then it starts asking you questions. Answering "I don't know" is useful information, not a
 failure — a blank is recorded as evidence, never filled in for you.
@@ -88,37 +88,48 @@ failure — a blank is recorded as evidence, never filled in for you.
 
 ## What you actually see
 
+A real session in WorkBuddy. The question card on the left checks one point at a time, and the
+explainer on the right keeps the diagram, reasoning, and common mistakes together for later review.
+
+![WorkBuddy learning session with a question card on the left and an explainer page on the right](docs/images/learning-session.png)
+
+This hands-on test in Codex shows two open-response questions in the chat and an HTML explainer
+preview alongside them.
+
+![Codex desktop test with two open-response questions next to an HTML explainer preview](docs/images/codex-learning-session.png)
+
 ### Question cards, inside the chat
 
-When the host supports interactive cards, questions arrive as a card rather than a wall of text:
-single choice, multiple select, fill-in-the-blank, several blanks in one question, or a
-multi-question diagnostic set.
+When the host supports interactive cards, the skill can show single choice, multiple select,
+fill-in-the-blank, several blanks in one question, or several related questions together.
 
-Every card works the same way: the judgement happens **inside the card** (nothing is sent), a
-reason box is always available, one confirm sends a single message with the question, your answer,
-the verdict and your reasoning, and two fixed options sit apart from the answers —
+In a multiple-question choice card, choosing an option reveals an optional reason field. The
+card checks the choice locally. Confirm once to send your answers, reasons, and any question
+comment together. You can also send a comment separately for one question or the whole set.
+Open responses are reviewed after submission. Two controls let you change the difficulty.
 
-- `难度太高，需要大幅降低难度` (too hard — lower the difficulty)
-- `难度太低，可以快速提升难度` (too easy — raise the difficulty)
+- Make it much easier
+- Make it much harder
 
-These two labels are fixed in Chinese by the card contract, so they stay as written; the gloss is
-for readers. Both send immediately and are never graded.
+Both are available as chat commands in the language you use with the skill. If the controls
+do not respond, reply with your
+numbered answers, optional reasons, and any questions about the wording. If a working card cannot
+send, it offers a copied or selectable message you can paste into chat.
 
 ### Explainer pages, when prose is the wrong shape
 
-If the content has cases, branches, a waveform, a circuit, or three concepts that must be held
-together, it produces a single-page HTML explainer with one panel per case, and states the
-conclusion in the reply as well. Figures are chosen by content type: a plotting library for
-waveforms and curves, a sourced figure for complex circuits, hand-written SVG for simple
-diagrams. A table of attributes is never accepted as a substitute for a waveform.
+When a diagram helps you follow a process, compare cases, or see how ideas fit together, the
+skill can put the figure and explanation on one HTML page. The chat keeps the main conclusion,
+and the page stays available for later review.
 
 ### Two kinds of notes
 
 - **`notes/N01-<point>.md`** — a terse state record: conclusion, the error you actually made,
   relations, last result. Its reader is the assistant resuming your session.
 - **`review/R01-<point>.html`** — a single-file page you reopen: one-screen recap, the key
-  figure, wrong-question redo with local checking, a relation map, links to neighbours. Works
-  offline, remembers what you mastered.
+  figure, wrong-question redo with local checking, a relation map, links to neighbours. The
+  page keeps its answers and error history in the browser, including errors you later correct.
+  Back up and restore progress when moving files, switching browsers, or using a restricted preview.
 
 They share a number and live in `<CODE>-<subject>/{notes,review,explain,figures}`, so a folder
 stays readable at thirty files.
@@ -130,8 +141,9 @@ you update the skill, it compares that version with its own, and **only if the c
 or figures you already have** does it ask whether to bring them up to date. It never rewrites your
 material on its own.
 
-The review page never phones home: answers are judged in the page, progress sits in your browser's
-local storage, and the "copy review prompt" button only copies text.
+The review page places the recap and related links alongside practice and wrong-answer history.
+It switches to one column on narrow screens. Answers are judged offline, progress sits in the
+browser's local storage, and "copy review prompt" puts text on the clipboard.
 
 ## Install
 
@@ -158,24 +170,36 @@ Source: https://github.com/DGTSAlight/learning-assistant
    Anything else:  wherever that agent discovers SKILL.md files.
    If you are unsure, ask me before writing.
 
-2. Download the repository (git clone; if git is unavailable, download the zip and extract it)
-   and copy the learning-assistant folder into that directory. The end state must be:
-   <skills dir>/learning-assistant/SKILL.md
+2. Fetch the project into a temporary directory. Prefer a runtime-only archive when available
+   or a sparse Git checkout of assets, references, scripts and evals. A source zip is also usable
+   as temporary input. Find the source folder containing SKILL.md. After confirming the destination,
+   copy only SKILL.md, LICENSE, assets/, references/, scripts/ and evals/ to
+   <skills dir>/learning-assistant/. The screenshots in docs/images/ stay with the repository
+   documentation. Skip docs/, READMEs and Git metadata when copying.
 
 3. Check the result and report it:
    - SKILL.md exists at that path and opens
    - references/, assets/, scripts/, evals/ are all present
    - there is no doubled folder (not learning-assistant/learning-assistant/)
+   - the two README screenshots are absent from the installed skill. If a previous install
+     left them there, identify the exact files and ask before removing them.
 
-4. Do not edit SKILL.md, and do not install anywhere outside my skills directory.
+4. Read references/setup-preferences.md. Offer optional setup for answer-me-with-html,
+   Obsidian and a Python interpreter for plots. Check existing tools and preferences first.
+   Ask me before installing a companion or writing user-level JSON outside the skills directory.
+   Keep SKILL.md intact and preserve existing settings when upgrading.
 
 5. Tell me what to do so the skill shows up — usually starting a new session.
 ```
 
 ### Option B — do it by hand
 
-Copy this directory into your agent's user-level skills directory, or into its project-level
-directory if you want the skill in one repository only.
+Use the same file list as above, copying into your agent's user-level skills directory or its
+project-level directory if you want the skill in one repository only.
+
+For user defaults, ask the agent to configure them after installation or follow the
+[setup reference](references/setup-preferences.md). The settings live outside the skill so
+they survive upgrades. A choice made in the current session or project takes precedence.
 
 | Agent | User-level | Project-level |
 | --- | --- | --- |
@@ -200,11 +224,9 @@ DSH can also install a skill as a plugin with `dsh plugin add`.
 
 Start a new session so the skill appears in the available-skills list.
 
-**If a built-in skill keeps winning.** Hosts load project-level skills ahead of user-level ones,
-and both ahead of their own built-in skills. When a built-in visualization or diagram helper keeps
-taking over work this skill should handle, install it at the **project level**
-(`.workbuddy/skills/`, `.claude/skills/`, …) rather than the user level — that is the slot that
-outranks the built-in one.
+**If the host selects a different helper.** Check that `learning-assistant` appears in the
+available skills, then explicitly invoke it using your client's skill picker or command. Use
+the project-level directory when you want the skill scoped to a particular workspace.
 
 ## Optional tools
 
@@ -218,8 +240,8 @@ All are enhancements with a plain-Markdown fallback; none is required.
   to save the one it found as the default for the project. Without it you get an SVG sketch.
 - **Obsidian** — wikilinks, properties, and `.canvas` relation maps for the knowledge network.
   Plain Markdown with `[[wikilinks]]` is the required baseline.
-- **Inline chat cards** — require host theme variables and a message-return API. Without them,
-  cards degrade to text choices or copyable prompts.
+- **Inline chat cards** — a host that runs card scripts and returns messages supports direct
+  submission. Card questions and the reply-in-chat instructions also support text answers.
 
 ## What's inside
 
@@ -230,11 +252,11 @@ learning-assistant/
 ├── references/
 │   ├── general-learning.md           domain-independent rules (always read)
 │   ├── gates.md                      optional hard checks
-│   ├── domains/                      subject scope: code, mathematics,
-│   │                                 power electronics, sensors
+│   ├── domains/                      optional subject-specific guidance
 │   └── artifacts/                    what a session produces:
 │                                     presentation, technical figures, notes and review pages
 ├── assets/                           worked examples: question cards, a review page, a waveform
+├── docs/images/                      screenshots used in this README
 ├── scripts/                          a runnable waveform script and an optional gate check
 └── evals/                            25 trigger cases, 50 queries, Chinese and English
 ```
